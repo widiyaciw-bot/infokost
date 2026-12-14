@@ -37,10 +37,34 @@ function updateNavAuth() {
             <a href="#" onclick="navigate('oper-kost')">Oper Kost</a>
         `;
         navAuth.innerHTML = `
-            <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="navigate('login')">Masuk</button>
-            <button class="btn btn-primary" style="padding:6px 14px; font-size:0.85rem;" onclick="navigate('register')">Daftar</button>
+            <span class="role-pill">Pengunjung</span>
+            <button class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="navigate('register')">Daftar</button>
+            <button class="btn btn-primary" style="padding:6px 14px; font-size:0.85rem;" onclick="navigate('login')">Masuk</button>
         `;
     }
+}
+
+// Helper membuat link Google Maps dari teks lokasi
+function buildMapsLink(lokasi, isDetailPage = false) {
+    const alamatTeks = lokasi || 'Lokasi belum diisi';
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(alamatTeks)}`;
+    
+    if (isDetailPage) {
+        return `
+            <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" title="Buka lokasi di Google Maps" 
+               style="color: var(--primary, #ff477e); text-decoration: underline; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                &#128205; ${alamatTeks} <span style="font-size: 0.85em;">(Buka Google Maps &#8599;)</span>
+            </a>
+        `;
+    }
+
+    return `
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" title="Klik untuk melihat di Google Maps" 
+           style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;"
+           onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
+            &#128205; ${alamatTeks} <span style="font-size: 0.78rem; color: var(--primary, #ff477e); font-weight: 600;">(Maps &#8599;)</span>
+        </a>
+    `;
 }
 
 // ==================== BERANDA & KATALOG KOST ====================
@@ -83,7 +107,7 @@ function createKostCardHTML(k) {
             </div>
             <div class="card-body">
                 <h3 class="card-title">${k.nama}</h3>
-                <p class="card-location">&#128205; ${k.lokasi}</p>
+                <p class="card-location">${buildMapsLink(k.lokasi, false)}</p>
                 <div class="card-footer">
                     <div>
                         <span class="price">${formatRupiah(k.harga)}</span>
@@ -164,7 +188,7 @@ function showDetailKost(kostId) {
             <div>
                 <span class="pill-badge">KOST TERSEDIA</span>
                 <h1 style="margin-top:8px; font-size:1.8rem;">${kost.nama}</h1>
-                <p style="color:var(--text-muted); margin-bottom:12px;">&#128205; ${kost.lokasi}</p>
+                <p style="margin-bottom:12px;">${buildMapsLink(kost.lokasi, true)}</p>
                 <h3 style="color:var(--primary); font-size:1.5rem; margin-bottom:16px;">${formatRupiah(kost.harga)}</h3>
                 
                 <div style="background:var(--bg-secondary); padding:16px; border-radius:8px; margin-bottom:20px;">
@@ -273,7 +297,7 @@ function renderOperKost() {
                 </div>
                 <div class="card-body">
                     <h3 class="card-title">${o.nama}</h3>
-                    <p class="card-location">&#128205; ${o.lokasi}</p>
+                    <p class="card-location">${buildMapsLink(o.lokasi, false)}</p>
                     <p style="font-size:0.88rem; color:var(--text-muted); margin:8px 0;">${o.deskripsi}</p>
                     <div class="card-footer" style="margin-top:12px;">
                         <span class="price">${formatRupiah(o.harga)}</span>
@@ -308,7 +332,7 @@ function showDetailOperKost(operId) {
             <div>
                 <span class="pill-badge" style="background:var(--accent);">OPER SISA SEWA KOST</span>
                 <h1 style="margin-top:8px; font-size:1.8rem;">${oper.nama}</h1>
-                <p style="color:var(--text-muted); margin-bottom:12px;">&#128205; ${oper.lokasi}</p>
+                <p style="margin-bottom:12px;">${buildMapsLink(oper.lokasi, true)}</p>
                 <h3 style="color:var(--primary); font-size:1.5rem; margin-bottom:16px;">${formatRupiah(oper.harga)}</h3>
                 
                 <div style="background:var(--bg-secondary); padding:16px; border-radius:8px; margin-bottom:20px;">
