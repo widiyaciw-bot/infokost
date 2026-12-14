@@ -16,13 +16,39 @@ let tempUploadedBase64 = { kost: null, oper: null };
 
 // ==================== OTOMATIS MUAT DATA SAAT HALAMAN DIBUKA ====================
 document.addEventListener("DOMContentLoaded", async function() {
+    renderAuthButtons(); // Langsung tampilkan tombol Masuk & Daftar seketika
     await loadAllDataFromSupabase();
     if (typeof renderBeranda === 'function') renderBeranda();
     if (typeof renderKatalogKost === 'function') renderKatalogKost();
     if (typeof renderOperKost === 'function') renderOperKost();
     if (typeof renderProfil === 'function') renderProfil();
+    renderAuthButtons();
     if (typeof updateNavAuth === 'function') updateNavAuth();
 });
+
+// ==================== TOMBOL MASUK & DAFTAR OTOMATIS DI BERANDA ====================
+function renderAuthButtons() {
+    const authArea = document.getElementById('nav-auth-area');
+    if (!authArea) return;
+
+    if (!currentUser) {
+        authArea.innerHTML = `
+            <span class="role-pill">Pengunjung</span>
+            <button class="btn btn-outline btn-sm" onclick="navigate('register')">Daftar</button>
+            <button class="btn btn-primary btn-sm" onclick="navigate('login')">Masuk</button>
+        `;
+    } else if (currentUser.role === 'pemilik') {
+        authArea.innerHTML = `
+            <span class="role-pill">Pemilik Kost</span>
+            <button class="btn btn-outline btn-sm" onclick="window.location.href='pemilik.html'">Dashboard</button>
+        `;
+    } else {
+        authArea.innerHTML = `
+            <span class="role-pill">Mahasiswa</span>
+            <button class="btn btn-outline btn-sm" onclick="navigate('profil')">Profil</button>
+        `;
+    }
+}
 
 // ==================== SINKRONISASI DATA SUPABASE ====================
 async function loadAllDataFromSupabase() {
@@ -100,6 +126,10 @@ function formatRupiah(angka) {
     return "Rp" + Number(angka).toLocaleString('id-ID') + "/bulan";
 }
 
+function getGoogleMapsUrl(lokasi) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lokasi)}`;
+}
+
 function showToast(msg) {
     const toast = document.getElementById('toast');
     if (!toast) return;
@@ -153,39 +183,65 @@ function previewUploadedImage(inputEl, previewImgId, placeholderId) {
     });
 }
 
-// ==================== AUTH ====================
+// ==================== AUTH (OTOMATIS PENCARI KOST) ====================
 async function handleRegister(e) {
     e.preventDefault();
-    const role = document.querySelector('input[name="reg-role"]:checked').value;
-    const nama = document.getElementById('reg-nama').value.trim();
-    const telepon = document.getElementById('reg-telepon').value.trim();
-    const emailInput = document.getElementById('reg-email').value.trim().toLowerCase();
-    const password = document.getElementById('reg-password').value;
-
-    await loadAllDataFromSupabase();
-    const existing = usersList.find(u => u.email.toLowerCase() === emailInput);
-    if (existing) {
-        showToast('Email sudah terdaftar! Silakan langsung masuk.');
-        return;
+    const btnSubmit = e.target.querySelector('button[type="submit"]');
+    if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Mendaftarkan...';
     }
 
-    const newUser = {
-        email: emailInput,
-        nama: nama,
-        password: password,
-        role: role,
-        telepon: telepon,
-        alamat: "Indonesia",
-        saved_kost_ids: []
-    };
+    try {
+        const role = 'pengguna';
+        const nama = document.getElementById('reg-nama').value.trim();
+        const telepon = document.getElementById('reg-telepon').value.trim();
+        const emailInput = document.getElementById('reg-email').value.trim().toLowerCase();
+        const password = document.getElementById('reg-password').value;
 
-    usersList.push(newUser);
-    await saveAllData();
+        const { data: existingUser, error: checkErr } = await db
+            .from('users')
+            .select('email')
+            .eq('email', emailInput)
+            .maybeSingle();
 
-    currentUser = newUser;
-    localStorage.setItem('ks_current_user', JSON.stringify(currentUser));
-    alert('Pendaftaran berhasil! Selamat datang di KostSpace.');
-    window.location.href = currentUser.role === 'pemilik' ? 'pemilik.html' : 'index.html';
+        if (checkErr) throw checkErr;
+
+        if (existingUser) {
+            showToast('Email sudah terdaftar! Silakan langsung masuk.');
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = 'Daftar Sekarang';
+            }
+            return;
+        }
+
+        const newUser = {
+            email: emailInput,
+            nama: nama,
+            password: password,
+            role: role,
+            telepon: telepon,
+            alamat: "Kota Bengkulu",
+            saved_kost_ids: []
+        };
+
+        const { error: insertErr } = await db.from('users').insert([newUser]);
+        if (insertErr) throw insertErr;
+
+        currentUser = { ...newUser, savedKostIds: [] };
+        localStorage.setItem('ks_current_user', JSON.stringify(currentUser));
+        alert('Pendaftaran berhasil! Selamat datang di KostSpace.');
+        window.location.href = 'index.html';
+
+    } catch (err) {
+        console.error('Detail error daftar:', err);
+        alert('Gagal mendaftar: ' + (err.message || JSON.stringify(err)));
+        if (btnSubmit) {
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = 'Daftar Sekarang';
+        }
+    }
 }
 
 async function handleLogin(e) {
