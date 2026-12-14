@@ -3,7 +3,7 @@ const DEFAULT_KOST = [
     {
         id: 1,
         nama: "Kost Putri Melati",
-        lokasi: "Jl. Merpati No. 12",
+        lokasi: "Jl. Merpati No. 12, Bengkulu",
         harga: 850000,
         kamar: 12,
         fasilitas: ["WI-FI", "Tempat Tidur", "Kamar Mandi Dalam", "Dapur Bersama", "Lemari"],
@@ -13,7 +13,7 @@ const DEFAULT_KOST = [
     {
         id: 2,
         nama: "Kost Putra Jaya",
-        lokasi: "Jl. Pendidikan No. 8",
+        lokasi: "Jl. Pendidikan No. 8, Bengkulu",
         harga: 900000,
         kamar: 8,
         fasilitas: ["WI-FI", "Tempat Tidur", "Lemari", "Parkir Motor"],
@@ -23,7 +23,7 @@ const DEFAULT_KOST = [
     {
         id: 3,
         nama: "Kost Campur Indah",
-        lokasi: "Jl. Kampus Raya No. 21",
+        lokasi: "Jl. Kampus Raya No. 21, Bengkulu",
         harga: 1200000,
         kamar: 15,
         fasilitas: ["WI-FI", "AC", "Kamar Mandi Dalam", "Dapur Bersama", "Lemari"],
@@ -36,7 +36,7 @@ const DEFAULT_OPER = [
     {
         id: 101,
         nama: "Kost Pennyy",
-        lokasi: "Jl. Dirgahayu No. 01",
+        lokasi: "Jl. Dirgahayu No. 01, Bengkulu",
         harga: 1200000,
         deskripsi: "Oper kost sisa 5 bulan karena pindah kampus/magang. Kamar bersih, kamar mandi dalam, akses 24 jam.",
         foto: "https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=800&q=80",
@@ -46,7 +46,7 @@ const DEFAULT_OPER = [
     {
         id: 102,
         nama: "Kost Nusa",
-        lokasi: "Jl. Nusa Indah No. 12",
+        lokasi: "Jl. Nusa Indah No. 12, Bengkulu",
         harga: 1300000,
         deskripsi: "Oper kamar lantai 2, sudah termasuk kasur, lemari, dan Wi-Fi kencang. Dekat gerbang universitas.",
         foto: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80",
@@ -56,7 +56,7 @@ const DEFAULT_OPER = [
     {
         id: 103,
         nama: "Kost Hitam",
-        lokasi: "Jl. Kuningan No. 08",
+        lokasi: "Jl. Kuningan No. 08, Bengkulu",
         harga: 1000000,
         deskripsi: "Dioper cepat sisa sewa 4 bulan. Lingkungan tenang dan aman untuk belajar.",
         foto: "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=800&q=80",
@@ -167,8 +167,13 @@ function formatRupiah(angka) {
     return "Rp" + Number(angka).toLocaleString('id-ID') + "/bulan";
 }
 
+function getGoogleMapsUrl(lokasi) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lokasi)}`;
+}
+
 function showToast(msg) {
     const toast = document.getElementById('toast');
+    if (!toast) return;
     toast.textContent = msg;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 3000);
@@ -292,6 +297,7 @@ function historyBack() {
 function createKostCardHTML(kost, isOper = false) {
     const isMine = isOper && currentUser && (kost.pengoperEmail === currentUser.email);
     const badgeText = isOper ? (isMine ? 'OPER KOST SAYA' : 'OPER KOST') : 'TERSEDIA';
+    const mapsUrl = getGoogleMapsUrl(kost.lokasi);
 
     return `
         <div class="kost-card">
@@ -302,7 +308,11 @@ function createKostCardHTML(kost, isOper = false) {
             <div class="card-body">
                 <div>
                     <h3 class="card-title">${kost.nama}</h3>
-                    <p class="card-loc">&#128205; ${kost.lokasi}</p>
+                    <p class="card-loc">
+                        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" title="Buka di Google Maps" style="color: inherit; text-decoration: none;">
+                            &#128205; ${kost.lokasi} <span style="font-size: 0.75rem; color: #ff477e; font-weight: 600;">(Maps &#8599;)</span>
+                        </a>
+                    </p>
                 </div>
                 <div>
                     <div class="card-meta">
@@ -320,11 +330,13 @@ function createKostCardHTML(kost, isOper = false) {
 
 function renderBeranda() {
     const container = document.getElementById('beranda-kost-list');
+    if (!container) return;
     container.innerHTML = kostList.slice(0, 3).map(k => createKostCardHTML(k, false)).join('');
 }
 
 function renderKatalogKost(data) {
     const container = document.getElementById('katalog-kost-list');
+    if (!container) return;
     if (data.length === 0) {
         container.innerHTML = `<p>Tidak ada kost yang sesuai dengan pencarian.</p>`;
         return;
@@ -359,6 +371,7 @@ function viewDetailKost(id) {
     const isPemilikKost = currentUser && (currentUser.role === 'pemilik');
     const savedIds = (currentUser && currentUser.savedKostIds) ? currentUser.savedKostIds : [];
     const isSaved = savedIds.includes(kost.id);
+    const mapsUrl = getGoogleMapsUrl(kost.lokasi);
 
     let actionHTML = '';
     if (isPemilikKost) {
@@ -383,7 +396,11 @@ function viewDetailKost(id) {
         <div class="detail-info">
             <span class="pill-badge">&bull; KAMAR TERSEDIA (${kost.kamar} Kamar)</span>
             <h1>${kost.nama}</h1>
-            <p class="card-loc">&#128205; ${kost.lokasi}</p>
+            <p class="card-loc">
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: #ff477e; text-decoration: underline; font-weight: 600;">
+                    &#128205; ${kost.lokasi} (Buka di Google Maps &#8599;)
+                </a>
+            </p>
             <p class="detail-price">${formatRupiah(kost.harga)}</p>
             
             <h4>Fasilitas Kost:</h4>
@@ -423,7 +440,6 @@ function toggleSaveKost(kostId) {
         showToast('Kost dihapus dari daftar tersimpan.');
     }
 
-    // Sinkronkan perubahan ke array usersList di localStorage
     const userIdx = usersList.findIndex(u => u.email === currentUser.email);
     if (userIdx !== -1) usersList[userIdx] = currentUser;
 
@@ -448,7 +464,9 @@ function renderSavedKost() {
         return;
     }
 
-    container.innerHTML = savedKosts.map(k => `
+    container.innerHTML = savedKosts.map(k => {
+        const mapsUrl = getGoogleMapsUrl(k.lokasi);
+        return `
         <div class="kost-card">
             <div class="card-img-wrap">
                 <span class="status-badge">TERSIMPAN</span>
@@ -457,7 +475,11 @@ function renderSavedKost() {
             <div class="card-body">
                 <div>
                     <h3 class="card-title">${k.nama}</h3>
-                    <p class="card-loc">&#128205; ${k.lokasi}</p>
+                    <p class="card-loc">
+                        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">
+                            &#128205; ${k.lokasi} <span style="font-size: 0.75rem; color: #ff477e;">(Maps &#8599;)</span>
+                        </a>
+                    </p>
                 </div>
                 <div>
                     <div class="card-meta">
@@ -471,7 +493,8 @@ function renderSavedKost() {
                 </div>
             </div>
         </div>
-    `).join('');
+    `;
+    }).join('');
 }
 
 function removeSavedFromProfil(kostId) {
@@ -492,11 +515,11 @@ function viewDetailOper(id) {
 
     const isMyOwnOper = currentUser && (oper.pengoperEmail === currentUser.email);
     const isPemilikKost = currentUser && (currentUser.role === 'pemilik');
+    const mapsUrl = getGoogleMapsUrl(oper.lokasi);
 
     let actionButtonsHTML = '';
 
     if (isMyOwnOper) {
-        // Postingan oper kost milik akun sendiri -> Tidak boleh ajukan ke diri sendiri
         actionButtonsHTML = `
             <div style="width:100%; padding:12px; background:#f8f9fa; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:12px; font-size:0.88rem; color:#374151;">
                 &#9432; Ini adalah postingan <strong>Oper Kost milik Anda sendiri</strong>.
@@ -504,14 +527,12 @@ function viewDetailOper(id) {
             <button class="btn btn-danger" onclick="deleteOperKost(${oper.id})">&#128465; Hapus Postingan Oper Kost</button>
         `;
     } else if (isPemilikKost) {
-        // Login sebagai Pemilik Kost -> Dilarang mengajukan oper kost
         actionButtonsHTML = `
             <div style="width:100%; padding:12px; background:#fef3c7; border:1px solid #fde68a; border-radius:8px; font-size:0.88rem; color:#92400e;">
                 &#9888; Anda sedang login sebagai <strong>Pemilik Kost</strong>. Gunakan akun <strong>Mahasiswa</strong> untuk mengambil oper kost.
             </div>
         `;
     } else {
-        // Pengunjung atau Mahasiswa lain -> Bisa mengajukan oper kost & chat pengoper
         actionButtonsHTML = `
             <button class="btn btn-primary" onclick="handleAmbilOperClick(${oper.id})">Ajukan Ambil Oper Kost</button>
             <button class="btn btn-outline" onclick="startChatWithOper(${oper.id})">&#128172; Chat Pengoper</button>
@@ -524,7 +545,11 @@ function viewDetailOper(id) {
         <div class="detail-info">
             <span class="pill-badge">OPER KOST &bull; Oleh ${oper.pengoper}</span>
             <h1>${oper.nama}</h1>
-            <p class="card-loc">&#128205; ${oper.lokasi}</p>
+            <p class="card-loc">
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: #ff477e; text-decoration: underline; font-weight: 600;">
+                    &#128205; ${oper.lokasi} (Buka di Google Maps &#8599;)
+                </a>
+            </p>
             <p class="detail-price">${formatRupiah(oper.harga)}</p>
             <p style="margin-bottom: 24px; color: var(--text-muted);">${oper.deskripsi}</p>
 
@@ -580,6 +605,7 @@ function submitPengajuanSewa(e) {
 
 function renderOperKost() {
     const container = document.getElementById('oper-kost-list');
+    if (!container) return;
     container.innerHTML = operList.map(o => createKostCardHTML(o, true)).join('');
 }
 
@@ -658,18 +684,6 @@ function deleteOperKost(operId) {
 }
 
 // ==================== AUTENTIKASI & PROFIL ====================
-function updateRegisterHint() {
-    const selectedRoleEl = document.querySelector('input[name="reg-role"]:checked');
-    const labelNama = document.getElementById('reg-nama-label');
-    if (!selectedRoleEl || !labelNama) return;
-
-    if (selectedRoleEl.value === 'pemilik') {
-        labelNama.textContent = "Nama Lengkap Pemilik / Pengelola Kost";
-    } else {
-        labelNama.textContent = "Nama Lengkap Mahasiswa";
-    }
-}
-
 function handleLogin(e) {
     e.preventDefault();
     const email = document.getElementById('login-email').value.trim().toLowerCase();
@@ -690,7 +704,8 @@ function handleLogin(e) {
 
 function handleRegister(e) {
     e.preventDefault();
-    const role = document.querySelector('input[name="reg-role"]:checked').value;
+    // Otomatis sebagai Pencari Kost ('pengguna'), hanya Admin yang bisa mengubah ke 'pemilik'
+    const role = 'pengguna';
     const emailInput = document.getElementById('reg-email').value.trim().toLowerCase();
     const teleponInput = document.getElementById('reg-telepon') ? document.getElementById('reg-telepon').value.trim() : "+62 812 0000 0000";
 
@@ -714,13 +729,8 @@ function handleRegister(e) {
     saveAllData();
     renderNavbar();
 
-    if (role === 'pemilik') {
-        showToast('Akun Pemilik Kost berhasil dibuat! Silakan kelola data kost Anda.');
-        navigate('kelola-kost');
-    } else {
-        showToast('Akun Mahasiswa berhasil dibuat! Selamat mencari kost.');
-        navigate('beranda');
-    }
+    showToast('Akun Pencari Kost berhasil dibuat! Selamat mencari kost.');
+    navigate('beranda');
 }
 
 function logout() {
@@ -734,8 +744,10 @@ function logout() {
 function renderProfil() {
     if (!currentUser) return navigate('login');
 
-    document.getElementById('profil-heading').textContent = 
-        currentUser.role === 'pemilik' ? 'Profil Pemilik Kost' : 'Profil Mahasiswa / Pengguna';
+    const profilHeading = document.getElementById('profil-heading');
+    if (profilHeading) {
+        profilHeading.textContent = currentUser.role === 'pemilik' ? 'Profil Pemilik Kost' : 'Profil Mahasiswa / Pengguna';
+    }
     
     document.getElementById('disp-nama').textContent = currentUser.nama;
     document.getElementById('disp-email').textContent = currentUser.email;
@@ -749,41 +761,27 @@ function renderProfil() {
     document.getElementById('edit-password').value = currentUser.password;
 
     const menuRiwayat = document.getElementById('menu-riwayat-sewa');
-    if (currentUser.role === 'pemilik') {
-        menuRiwayat.style.display = 'none';
-    } else {
-        menuRiwayat.style.display = 'block';
-        const myPengajuan = pengajuanList.filter(p => p.pemohonEmail === currentUser.email);
-        const tbody = document.getElementById('user-pengajuan-tbody');
-        tbody.innerHTML = myPengajuan.length ? myPengajuan.map(p => `
-            <tr>
-                <td><strong>${p.kostNama}</strong></td>
-                <td>${p.tanggal}</td>
-                <td>${p.durasi}</td>
-                <td><span class="badge-status status-${p.status.toLowerCase()}">${p.status}</span></td>
-            </tr>
-        `).join('') : `<tr><td colspan="4">Belum ada riwayat pengajuan sewa.</td></tr>`;
-    }
-    const menuRiwayat = document.getElementById('menu-riwayat-sewa');
     const menuTersimpan = document.getElementById('menu-kost-tersimpan');
 
     if (currentUser.role === 'pemilik') {
-        menuRiwayat.style.display = 'none';
+        if (menuRiwayat) menuRiwayat.style.display = 'none';
         if (menuTersimpan) menuTersimpan.style.display = 'none';
     } else {
-        menuRiwayat.style.display = 'block';
+        if (menuRiwayat) menuRiwayat.style.display = 'block';
         if (menuTersimpan) menuTersimpan.style.display = 'block';
 
         const myPengajuan = pengajuanList.filter(p => p.pemohonEmail === currentUser.email);
         const tbody = document.getElementById('user-pengajuan-tbody');
-        tbody.innerHTML = myPengajuan.length ? myPengajuan.map(p => `
-            <tr>
-                <td><strong>${p.kostNama}</strong></td>
-                <td>${p.tanggal}</td>
-                <td>${p.durasi}</td>
-                <td><span class="badge-status status-${p.status.toLowerCase()}">${p.status}</span></td>
-            </tr>
-        `).join('') : `<tr><td colspan="4">Belum ada riwayat pengajuan sewa.</td></tr>`;
+        if (tbody) {
+            tbody.innerHTML = myPengajuan.length ? myPengajuan.map(p => `
+                <tr>
+                    <td><strong>${p.kostNama}</strong></td>
+                    <td>${p.tanggal}</td>
+                    <td>${p.durasi}</td>
+                    <td><span class="badge-status status-${p.status.toLowerCase()}">${p.status}</span></td>
+                </tr>
+            `).join('') : `<tr><td colspan="4">Belum ada riwayat pengajuan sewa.</td></tr>`;
+        }
 
         renderSavedKost();
     }
@@ -791,7 +789,8 @@ function renderProfil() {
 
 function switchProfilTab(tabName, btnEl) {
     document.querySelectorAll('.profil-tab').forEach(t => t.classList.remove('active'));
-    document.getElementById(`profil-tab-${tabName}`).classList.add('active');
+    const targetTab = document.getElementById(`profil-tab-${tabName}`);
+    if (targetTab) targetTab.classList.add('active');
 
     if (btnEl) {
         document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
@@ -819,7 +818,7 @@ function saveProfil(e) {
 // ==================== KELOLA DATA KOST & PENGAJUAN (PEMILIK) ====================
 function renderKelolaKost() {
     const container = document.getElementById('pemilik-kost-list');
-    // Tampilkan kost milik pemilik yang sedang login (atau semua data awal jika demo)
+    if (!container) return;
     const myKosts = kostList.filter(k => k.pemilikEmail === currentUser.email);
 
     if (myKosts.length === 0) {
@@ -827,7 +826,9 @@ function renderKelolaKost() {
         return;
     }
 
-    container.innerHTML = myKosts.map(k => `
+    container.innerHTML = myKosts.map(k => {
+        const mapsUrl = getGoogleMapsUrl(k.lokasi);
+        return `
         <div class="kost-card">
             <div class="card-img-wrap">
                 <span class="status-badge">${k.kamar} Tersedia</span>
@@ -836,7 +837,11 @@ function renderKelolaKost() {
             <div class="card-body">
                 <div>
                     <h3 class="card-title">${k.nama}</h3>
-                    <p class="card-loc">${k.lokasi}</p>
+                    <p class="card-loc">
+                        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">
+                            &#128205; ${k.lokasi} <span style="font-size: 0.75rem; color: #ff477e;">(Maps &#8599;)</span>
+                        </a>
+                    </p>
                     <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
                         Total: ${k.kamar} Kamar &bull; ${formatRupiah(k.harga)}
                     </p>
@@ -847,7 +852,8 @@ function renderKelolaKost() {
                 </div>
             </div>
         </div>
-    `).join('');
+    `;
+    }).join('');
 }
 
 function openModalTambahKost() {
@@ -930,6 +936,7 @@ function deleteKost(id) {
 
 function renderKelolaPengajuan() {
     const tbody = document.getElementById('pemilik-pengajuan-tbody');
+    if (!tbody) return;
     const myKostIds = kostList.filter(k => k.pemilikEmail === currentUser.email).map(k => k.id);
     const myPengajuan = pengajuanList.filter(p => myKostIds.includes(p.kostId));
 
