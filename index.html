@@ -4,72 +4,886 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KostSpace - Cari, Sewa & Oper Kost Terpercaya</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Menu navigasi ditaruh langsung di samping logo KostSpace */
+        .ks-nav-container {
+            justify-content: flex-start !important;
+            gap: 28px;
+        }
+        .ks-nav-links {
+            margin-right: auto;
+        }
+        .ks-nav-right {
+            margin-left: auto;
+        }
+
+        /* Tombol Akun Pemilik / Pengoper di halaman detail */
+        .clickable-owner-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 9px;
+            background-color: var(--white-cool, #F2F5FA);
+            border: 1px solid var(--border-cool, #DCE4F0);
+            color: var(--navy-primary, #0A1D3E);
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.16s ease;
+        }
+        .clickable-owner-link:hover {
+            background-color: var(--navy-primary, #0A1D3E);
+            color: #FFFFFF;
+            border-color: var(--navy-primary, #0A1D3E);
+        }
+        .clickable-owner-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: var(--navy-primary, #0A1D3E);
+            color: #FFFFFF;
+            font-size: 0.75rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .clickable-owner-link:hover .clickable-owner-avatar {
+            background-color: #FFFFFF;
+            color: var(--navy-primary, #0A1D3E);
+        }
+
+        /* ==================== FILTER GENDER BERANDA ==================== */
+        .ks-beranda-gender-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding: 10px 14px;
+            background: #F8FAFC;
+            border: 1px solid #DCE4F0;
+            border-radius: 10px;
+        }
+        .ks-gender-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .ks-gender-pill {
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #334155;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .ks-gender-pill:hover {
+            border-color: #0A1D3E;
+            color: #0A1D3E;
+        }
+        .ks-gender-pill.active {
+            background: #0A1D3E;
+            color: #FFFFFF;
+            border-color: #0A1D3E;
+        }
+
+        /* ==================== LONCENG & DROPDOWN NOTIFIKASI ==================== */
+        .ks-notif-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .ks-notif-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.16s ease, transform 0.16s ease;
+        }
+        .ks-notif-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+        .ks-notif-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #EF4444;
+            color: #FFFFFF;
+            font-size: 0.7rem;
+            font-weight: 800;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #0A1D3E;
+            line-height: 1;
+        }
+        .ks-notif-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 350px;
+            max-width: calc(100vw - 24px);
+            background: #FFFFFF;
+            color: #0F172A;
+            border: 1px solid #DCE4F0;
+            border-radius: 14px;
+            box-shadow: 0 18px 40px rgba(10, 29, 62, 0.22);
+            z-index: 1200;
+            display: none;
+            overflow: hidden;
+        }
+        .ks-notif-dropdown.open {
+            display: block;
+            animation: notifFadeIn 0.16s ease-out;
+        }
+        @keyframes notifFadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .ks-notif-header {
+            padding: 13px 16px;
+            background: #F8FAFC;
+            border-bottom: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .ks-notif-header strong {
+            font-size: 0.92rem;
+            color: #0A1D3E;
+        }
+        .ks-notif-mark-read {
+            background: none;
+            border: none;
+            color: #2563EB;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0;
+        }
+        .ks-notif-mark-read:hover {
+            text-decoration: underline;
+        }
+        .ks-notif-list {
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .ks-notif-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #F1F5F9;
+            display: flex;
+            gap: 11px;
+            align-items: flex-start;
+            cursor: pointer;
+            transition: background 0.14s ease;
+        }
+        .ks-notif-item:hover {
+            background: #F8FAFC;
+        }
+        .ks-notif-item.unread {
+            background: #EFF6FF;
+        }
+        .ks-notif-item.unread:hover {
+            background: #DBEAFE;
+        }
+        .ks-notif-icon-box {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .ks-notif-icon-chat { background: #DBEAFE; color: #1D4ED8; }
+        .ks-notif-icon-sewa { background: #DCFCE7; color: #15803D; }
+        .ks-notif-icon-oper { background: #FEF3C7; color: #B45309; }
+        .ks-notif-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .ks-notif-title {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #0F172A;
+            margin-bottom: 2px;
+        }
+        .ks-notif-desc {
+            font-size: 0.8rem;
+            color: #475569;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .ks-notif-time {
+            font-size: 0.72rem;
+            color: #94A3B8;
+            margin-top: 4px;
+        }
+        .ks-notif-empty {
+            padding: 28px 16px;
+            text-align: center;
+            color: #64748B;
+            font-size: 0.84rem;
+        }
+
+        /* ==================== POPUP ALERT NOTIFIKASI REAL-TIME ==================== */
+        .ks-live-notif-stack {
+            position: fixed;
+            top: 78px;
+            right: 22px;
+            z-index: 1500;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 340px;
+            pointer-events: none;
+        }
+        .ks-live-notif-card {
+            pointer-events: auto;
+            background: #0A1D3E;
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-left: 4px solid #38BDF8;
+            border-radius: 12px;
+            padding: 13px 15px;
+            box-shadow: 0 14px 32px rgba(10, 29, 62, 0.34);
+            cursor: pointer;
+            animation: slideInNotif 0.25s ease-out;
+        }
+        .ks-live-notif-card strong {
+            display: block;
+            font-size: 0.86rem;
+            margin-bottom: 3px;
+        }
+        .ks-live-notif-card span {
+            display: block;
+            font-size: 0.8rem;
+            color: #CBD5E1;
+            line-height: 1.35;
+        }
+        @keyframes slideInNotif {
+            from { opacity: 0; transform: translateX(24px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ==================== TOMBOL PESAN FLOATING KANAN BAWAH ==================== */
+        .fab-pesan-btn {
+            position: fixed;
+            right: 26px;
+            bottom: 26px;
+            z-index: 999;
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            padding: 14px 22px;
+            border-radius: 999px;
+            background-color: var(--navy-primary, #0A1D3E);
+            color: #FFFFFF;
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 12px 28px rgba(10, 29, 62, 0.28);
+            font-family: inherit;
+            font-size: 0.96rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .fab-pesan-btn:hover {
+            background-color: var(--navy-hover, #122E5E);
+            transform: translateY(-2px);
+            box-shadow: 0 16px 34px rgba(10, 29, 62, 0.35);
+        }
+        .fab-pesan-btn:active {
+            transform: translateY(0);
+        }
+        .fab-pesan-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+        .fab-pesan-badge {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background-color: #EF4444;
+            color: #FFFFFF;
+            font-size: 0.74rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+        body.chat-page-open .fab-pesan-btn {
+            display: none !important;
+        }
+
+        /* ==================== TAMPILAN CHAT ALA WHATSAPP ==================== */
+        .wa-chat-container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: 600px;
+            max-height: 78vh;
+            background: #FFFFFF;
+            border: 1px solid #D1D7DB;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(10, 29, 62, 0.1);
+        }
+        .wa-sidebar {
+            background: #FFFFFF;
+            border-right: 1px solid #E9EDEF;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .wa-sidebar-top {
+            padding: 15px 18px;
+            background: #F0F2F5;
+            border-bottom: 1px solid #E9EDEF;
+            font-weight: 800;
+            font-size: 0.96rem;
+            color: #111B21;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .wa-thread-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .wa-thread-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            border-bottom: 1px solid #F0F2F5;
+            cursor: pointer;
+            transition: background 0.14s ease;
+        }
+        .wa-thread-item:hover {
+            background: #F5F6F6;
+        }
+        .wa-thread-item.active {
+            background: #E9EDEF;
+        }
+        .wa-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #0A1D3E;
+            color: #FFFFFF;
+            font-weight: 800;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .wa-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            display: block;
+        }
+        .wa-thread-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .wa-thread-row1 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 2px;
+        }
+        .wa-thread-name {
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #111B21;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .wa-thread-time {
+            font-size: 0.72rem;
+            color: #667781;
+            flex-shrink: 0;
+        }
+        .wa-thread-topic {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #008069;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .wa-thread-last {
+            font-size: 0.81rem;
+            color: #667781;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .wa-main {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background-color: #EFEAE2;
+            background-image: radial-gradient(rgba(17, 27, 33, 0.06) 1px, transparent 0);
+            background-size: 18px 18px;
+        }
+        .wa-header {
+            padding: 12px 18px;
+            background: #F0F2F5;
+            border-bottom: 1px solid #D1D7DB;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 64px;
+        }
+        .wa-header-info strong {
+            display: block;
+            font-size: 0.96rem;
+            color: #111B21;
+        }
+        .wa-header-sub {
+            font-size: 0.78rem;
+            color: #54656F;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .wa-online-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #25D366;
+            display: inline-block;
+        }
+        .wa-messages {
+            flex: 1;
+            padding: 18px 22px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .wa-date-chip {
+            align-self: center;
+            background: #FFFFFF;
+            color: #54656F;
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.1);
+            margin: 6px 0 10px;
+        }
+        .wa-bubble-row {
+            display: flex;
+            width: 100%;
+        }
+        .wa-bubble-row.sent {
+            justify-content: flex-end;
+        }
+        .wa-bubble-row.received {
+            justify-content: flex-start;
+        }
+        .wa-bubble {
+            position: relative;
+            max-width: 72%;
+            padding: 8px 12px 7px;
+            border-radius: 10px;
+            font-size: 0.91rem;
+            line-height: 1.42;
+            color: #111B21;
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.13);
+            word-wrap: break-word;
+        }
+        .wa-bubble-row.sent .wa-bubble {
+            background: #D9FDD3;
+            border-top-right-radius: 2px;
+        }
+        .wa-bubble-row.received .wa-bubble {
+            background: #FFFFFF;
+            border-top-left-radius: 2px;
+        }
+        .wa-sender-label {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #008069;
+            margin-bottom: 2px;
+        }
+        .wa-msg-footer {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            float: right;
+            margin-left: 10px;
+            margin-top: 4px;
+            font-size: 0.69rem;
+            color: #667781;
+        }
+        .wa-check-icon {
+            color: #53BDEB;
+            font-weight: 800;
+            font-size: 0.78rem;
+            letter-spacing: -2px;
+        }
+        .wa-quick-bar {
+            padding: 6px 14px;
+            background: #F0F2F5;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+        }
+        .wa-quick-chip {
+            background: #FFFFFF;
+            border: 1px solid #D1D7DB;
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 0.76rem;
+            color: #3B4A54;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.14s ease;
+        }
+        .wa-quick-chip:hover {
+            background: #E9EDEF;
+        }
+        .wa-input-bar {
+            padding: 10px 14px;
+            background: #F0F2F5;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .wa-input-bar input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: #FFFFFF;
+            padding: 11px 16px;
+            border-radius: 24px;
+            font-size: 0.92rem;
+            color: #111B21;
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.06);
+        }
+        .wa-send-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: #00A884;
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.16s ease, transform 0.12s ease;
+        }
+        .wa-send-btn:hover {
+            background: #008F6F;
+            transform: scale(1.04);
+        }
+
+        /* ==================== HASIL PENCARIAN LOKASI DI PETA ==================== */
+        .ks-map-search-results {
+            display: none;
+            background: #F8FAFC;
+            border: 1px solid #DCE4F0;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            max-height: 155px;
+            overflow-y: auto;
+        }
+        .ks-map-search-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 8px 12px;
+            border: none;
+            border-bottom: 1px solid #E2E8F0;
+            background: transparent;
+            font-size: 0.82rem;
+            color: #0F172A;
+            cursor: pointer;
+        }
+        .ks-map-search-item:last-child {
+            border-bottom: none;
+        }
+        .ks-map-search-item:hover {
+            background: #EFF6FF;
+        }
+
+        @media (max-width: 768px) {
+            .wa-chat-container {
+                grid-template-columns: 1fr;
+                height: 75vh;
+            }
+            .wa-sidebar {
+                max-height: 190px;
+                border-right: none;
+                border-bottom: 1px solid #D1D7DB;
+            }
+            .wa-bubble {
+                max-width: 84%;
+            }
+        }
+        @media (max-width: 600px) {
+            .fab-pesan-btn {
+                right: 16px;
+                bottom: 18px;
+                padding: 13px 18px;
+                font-size: 0.9rem;
+            }
+            .ks-live-notif-stack {
+                right: 12px;
+                left: 12px;
+                max-width: none;
+            }
+        }
+    </style>
 </head>
 <body>
 
-    <header class="navbar">
-        <div class="container nav-container">
-            <a href="#" class="brand" onclick="navigate('beranda')">
+    <!-- ==================== NAVBAR ATAS ==================== -->
+    <header class="ks-navbar">
+        <div class="ks-nav-container">
+            <a href="#" class="ks-brand" onclick="navigate('beranda'); return false;">
                 <div class="brand-logo">K</div>
-                <div class="brand-text">
-                    <span class="brand-title">KostSpace</span>
-                    <span class="brand-sub">Cari, Sewa & Oper Kost</span>
-                </div>
+                <span class="brand-title">KostSpace</span>
             </a>
 
-            <nav class="nav-links" id="nav-menu">
-                <a href="#" onclick="navigate('beranda')">Beranda</a>
-                <a href="#" onclick="navigate('cari-kost')">Cari Kost</a>
-                <a href="#" onclick="navigate('oper-kost')">Oper Kost</a>
+            <nav class="ks-nav-links" id="nav-menu">
+                <a href="#" class="active" onclick="navigate('beranda'); return false;">Beranda</a>
+                <a href="#" onclick="navigate('cari-kost'); return false;">Cari Kost</a>
+                <a href="#" onclick="navigate('oper-kost'); return false;">Oper Kost</a>
             </nav>
 
-            <div class="nav-actions">
-                <div id="nav-auth-area" style="display:flex; align-items:center; gap:10px;">
-                    <span class="role-pill">Pengunjung</span>
-                    <button class="btn btn-outline btn-sm" onclick="navigate('register')">Daftar</button>
-                    <button class="btn btn-primary btn-sm" onclick="navigate('login')">Masuk</button>
+            <div class="ks-nav-right">
+                <div class="ks-nav-cta-group">
+                    <button type="button" class="btn-nav-oper" onclick="mulaiAksiPosting('oper')">
+                        Oper Kost
+                    </button>
+                    <button type="button" class="btn-nav-iklan" onclick="mulaiAksiPosting('iklan')">
+                        + Pasang Iklan
+                    </button>
                 </div>
-                <button class="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Buka Menu">&#9776;</button>
+
+                <!-- LONCENG NOTIFIKASI -->
+                <div class="ks-notif-wrapper" id="notif-bell-wrapper">
+                    <button type="button" class="ks-notif-btn" onclick="toggleNotifDropdown(event)" title="Notifikasi" aria-label="Notifikasi">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <span class="ks-notif-badge" id="nav-notif-badge">0</span>
+                    </button>
+
+                    <div class="ks-notif-dropdown" id="ks-notif-dropdown">
+                        <div class="ks-notif-header">
+                            <strong>Notifikasi</strong>
+                            <button type="button" class="ks-notif-mark-read" onclick="tandaiSemuaNotifDibaca()">Tandai semua dibaca</button>
+                        </div>
+                        <div class="ks-notif-list" id="ks-notif-list">
+                            <div class="ks-notif-empty">Belum ada notifikasi baru.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ks-nav-actions" id="nav-auth-area">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="navigate('login')">Masuk</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="navigate('register')">Daftar</button>
+                </div>
             </div>
         </div>
     </header>
 
+    <!-- STACK NOTIFIKASI POP-UP REAL-TIME -->
+    <div class="ks-live-notif-stack" id="ks-live-notif-stack"></div>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
     <main id="app-content">
-        <!-- 1. BERANDA -->
+        <!-- 1. BERANDA (DASHBOARD DEPAN) -->
         <section id="view-beranda" class="view-section active">
-            <div class="hero-section">
-                <div class="container hero-content">
-                    <span class="pill-badge">PLATFORM CARI & OPER KOST</span>
-                    <h1>Temukan Kost Nyaman</h1>
-                    <p>Cari, sewa, dan oper kost dengan mudah untuk siapa saja. Semua kebutuhan hunian kost tersedia dalam satu platform.</p>
-                    <div class="hero-buttons">
-                        <button class="btn btn-primary" onclick="navigate('cari-kost')">Cari Kost</button>
-                        <button class="btn btn-outline" onclick="navigate('oper-kost')">Oper Kost</button>
-                    </div>
+            <div class="hero-room-section">
+                <div class="hero-room-overlay"></div>
+                <div class="hero-room-inner">
+                    <span class="hero-tag">HUNIAN TERKURASI &bull; SEWA &amp; OPER KOST</span>
+                    <h1>Cari Kamar<br>Dengan Mudah Sekarang</h1>
+
+                    <form class="hero-search-widget" onsubmit="submitHeroSearch(event)">
+                        <div class="search-field">
+                            <label for="hero-lokasi">Lokasi, Kampus atau Alamat</label>
+                            <div class="field-input-row">
+                                <svg class="field-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                                <input type="text" id="hero-lokasi" placeholder="Contoh: Bengkulu, Dekat Kampus..." autocomplete="off">
+                            </div>
+                        </div>
+
+                        <div class="search-divider"></div>
+
+                        <div class="search-field">
+                            <label for="hero-tipe">Tipe Hunian</label>
+                            <div class="field-input-row">
+                                <svg class="field-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                                </svg>
+                                <select id="hero-tipe">
+                                    <option value="cari-kost">Sewa Kost</option>
+                                    <option value="oper-kost">Oper Kost</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="search-divider"></div>
+
+                        <div class="search-field">
+                            <label for="hero-gender">Penghuni / Gender</label>
+                            <div class="field-input-row">
+                                <svg class="field-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                                <select id="hero-gender" onchange="pilihGenderBeranda(this.value)">
+                                    <option value="all">Semua Gender</option>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                    <option value="Campur">Campur</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="search-divider"></div>
+
+                        <div class="search-field">
+                            <label for="hero-fasilitas">Fasilitas Utama</label>
+                            <div class="field-input-row">
+                                <svg class="field-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                                </svg>
+                                <select id="hero-fasilitas">
+                                    <option value="all">Semua Fasilitas</option>
+                                    <option value="WI-FI">WI-FI</option>
+                                    <option value="Kamar Mandi Dalam">Kamar Mandi Dalam</option>
+                                    <option value="AC">AC</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="search-divider"></div>
+
+                        <div class="search-field">
+                            <label for="hero-harga">Rentang Harga</label>
+                            <div class="field-input-row">
+                                <svg class="field-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                                </svg>
+                                <select id="hero-harga">
+                                    <option value="all">Semua Harga</option>
+                                    <option value="low">&lt; Rp 1.000.000</option>
+                                    <option value="mid">Rp 1 Juta - 1,5 Juta</option>
+                                    <option value="high">&gt; Rp 1.500.000</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="hero-search-submit" title="Cari Kamar" aria-label="Cari Kamar">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </button>
+                    </form>
                 </div>
             </div>
 
-            <div class="container section-padding">
+            <div class="page-container">
                 <div class="section-header">
                     <div>
-                        <span class="sub-label">REKOMENDASI</span>
+                        <span class="sub-label">REKOMENDASI PILIHAN</span>
                         <h2>Kost Terpopuler</h2>
                     </div>
-                    <a href="#" class="link-arrow" onclick="navigate('cari-kost')">Lihat Semua &rarr;</a>
+                    <a href="#" class="link-arrow" onclick="navigate('cari-kost'); return false;">Lihat Semua &rarr;</a>
                 </div>
+
+                <div class="ks-beranda-gender-bar">
+                    <strong style="font-size:0.82rem; color:#0A1D3E;">Pilihan Gender Penghuni:</strong>
+                    <div class="ks-gender-pills" id="beranda-gender-pills">
+                        <button type="button" class="ks-gender-pill active" data-beranda-gender="all" onclick="pilihGenderBeranda('all')">Semua</button>
+                        <button type="button" class="ks-gender-pill" data-beranda-gender="Laki-laki" onclick="pilihGenderBeranda('Laki-laki')">Laki-laki</button>
+                        <button type="button" class="ks-gender-pill" data-beranda-gender="Perempuan" onclick="pilihGenderBeranda('Perempuan')">Perempuan</button>
+                        <button type="button" class="ks-gender-pill" data-beranda-gender="Campur" onclick="pilihGenderBeranda('Campur')">Campur</button>
+                    </div>
+                </div>
+
                 <div class="card-grid" id="beranda-kost-list"></div>
             </div>
         </section>
 
         <!-- 2. CARI KOST -->
         <section id="view-cari-kost" class="view-section">
-            <div class="container section-padding">
+            <div class="page-container">
+                <div class="section-header">
+                    <div>
+                        <span class="sub-label">KATALOG HUNIAN</span>
+                        <h2>Cari Kost Tersedia</h2>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="mulaiAksiPosting('iklan')">+ Pasang Iklan Kost</button>
+                </div>
                 <div class="filter-bar">
                     <div class="search-box">
                         <input type="text" id="search-kost-input" placeholder="Cari nama atau lokasi kost..." onkeyup="filterKost()">
                     </div>
+                    <select id="filter-gender" onchange="filterKost()">
+                        <option value="all">Semua penghuni</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                        <option value="Campur">Campur</option>
+                    </select>
                     <select id="filter-harga" onchange="filterKost()">
                         <option value="all">Semua harga</option>
                         <option value="low">&lt; Rp 1.000.000</option>
@@ -89,38 +903,78 @@
 
         <!-- 3. DETAIL KOST / OPER KOST -->
         <section id="view-detail-kost" class="view-section">
-            <div class="container section-padding">
-                <button class="btn-back" onclick="historyBack()">&larr; Kembali</button>
+            <div class="page-container">
+                <button type="button" class="btn-back" onclick="historyBack()">&larr; Kembali</button>
                 <div class="detail-wrapper" id="detail-kost-container"></div>
             </div>
         </section>
 
-        <!-- 4. FORM AJUKAN SEWA -->
+        <!-- 3B. PROFIL PUBLIK PEMILIK / PENGOPER AKUN (SAAT NAMA AKUN DIKLIK) -->
+        <section id="view-profil-publik" class="view-section">
+            <div class="page-container">
+                <button type="button" class="btn-back" onclick="historyBack()">&larr; Kembali</button>
+
+                <div class="info-card" style="margin-bottom: 24px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+                        <div style="display:flex; align-items:center; gap:14px;">
+                            <div id="pub-avatar" style="width:54px; height:54px; border-radius:14px; background:var(--navy-primary); color:#fff; font-size:1.35rem; font-weight:800; display:flex; align-items:center; justify-content:center; overflow:hidden;">U</div>
+                            <div>
+                                <span class="sub-label">PROFIL AKUN KOSTSPACE</span>
+                                <h2 id="pub-nama" style="font-size:1.35rem; margin-bottom:2px;">Nama Pengguna</h2>
+                                <p id="pub-meta" style="font-size:0.84rem; color:var(--ink-slate);">Anggota KostSpace</p>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="pub-actions"></div>
+                    </div>
+                </div>
+
+                <div class="section-header">
+                    <div>
+                        <span class="sub-label">DAFTAR HUNIAN YANG DIPOSTING</span>
+                        <h2 id="pub-list-title">Postingan Kost &amp; Oper Kost</h2>
+                    </div>
+                </div>
+                <div class="card-grid" id="pub-postingan-grid"></div>
+            </div>
+        </section>
+
+        <!-- 4. FORM AJUKAN SEWA / AJUKAN OPER KOST -->
         <section id="view-ajukan-sewa" class="view-section">
-            <div class="container section-padding narrow-container">
+            <div class="page-container narrow-container">
                 <div class="form-card">
-                    <span class="sub-label">PENGAJUAN SEWA</span>
-                    <h2>Ajukan Sewa Kost</h2>
-                    <p id="sewa-kost-target" style="color:var(--text-muted); margin-bottom:16px;"></p>
-                    <form onsubmit="submitPengajuanSewa(event)">
+                    <span class="sub-label" id="sewa-form-badge">PENGAJUAN SEWA</span>
+                    <h2 id="sewa-form-title">Ajukan Sewa Kost</h2>
+                    <p id="sewa-kost-target" style="color:var(--ink-slate); margin-bottom:16px;"></p>
+                    <form id="form-ajukan-sewa" onsubmit="submitPengajuanSewa(event)">
                         <div class="form-row">
                             <div class="form-group"><label>Nama Lengkap</label><input type="text" id="sewa-nama" required></div>
-                            <div class="form-group"><label>Tanggal Masuk</label><input type="date" id="sewa-tanggal" required></div>
+                            <div class="form-group">
+                                <label>Penghuni / Tipe (Laki-laki / Perempuan / Campur)</label>
+                                <select id="sewa-gender" required>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                    <option value="Campur">Campur</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="form-row">
-                            <div class="form-group"><label>Nomor Telepon</label><input type="tel" id="sewa-telepon" required></div>
+                            <div class="form-group"><label>Tanggal Masuk / Mulai Oper</label><input type="date" id="sewa-tanggal" required></div>
+                            <div class="form-group"><label>Nomor Telepon / WhatsApp</label><input type="tel" id="sewa-telepon" required></div>
+                        </div>
+                        <div class="form-row">
                             <div class="form-group">
-                                <label>Durasi Bulan</label>
+                                <label>Durasi / Sisa Masa Sewa</label>
                                 <select id="sewa-durasi" required>
+                                    <option value="1 Bulan">1 Bulan</option>
                                     <option value="3 Bulan">3 Bulan</option>
                                     <option value="6 Bulan">6 Bulan</option>
                                     <option value="12 Bulan">12 Bulan</option>
                                 </select>
                             </div>
+                            <div class="form-group"><label>Pesan Untuk Pemilik / Pengoper Kost</label><input type="text" id="sewa-pesan" placeholder="Tulis pertanyaan atau catatan pengajuan..."></div>
                         </div>
-                        <div class="form-group"><label>Pesan Untuk Pemilik Kost</label><textarea id="sewa-pesan" rows="3"></textarea></div>
                         <div class="form-actions">
-                            <button type="submit" class="btn btn-primary">Kirim Pengajuan</button>
+                            <button type="submit" class="btn btn-primary" id="sewa-submit-btn">Kirim Pengajuan</button>
                             <button type="button" class="btn btn-secondary" onclick="navigate('detail-kost')">Batal</button>
                         </div>
                     </form>
@@ -130,14 +984,14 @@
 
         <!-- 5. OPER KOST -->
         <section id="view-oper-kost" class="view-section">
-            <div class="container section-padding">
+            <div class="page-container">
                 <div class="section-header">
                     <div>
                         <span class="sub-label">OPER KOST</span>
                         <h2>Kost yang Dioper</h2>
                         <p class="subtitle">Temukan penghuni yang sedang mengoper sisa masa sewa kamar kost.</p>
                     </div>
-                    <button class="btn btn-primary" onclick="handlePostingOperClick()">+ Posting Oper Kost</button>
+                    <button type="button" class="btn btn-primary" onclick="mulaiAksiPosting('oper')">+ Posting Oper Kost</button>
                 </div>
                 <div class="card-grid" id="oper-kost-list"></div>
             </div>
@@ -145,20 +999,43 @@
 
         <!-- 6. POSTING OPER KOST -->
         <section id="view-posting-oper" class="view-section">
-            <div class="container section-padding narrow-container">
+            <div class="page-container narrow-container">
                 <div class="form-card">
                     <span class="sub-label">OPER KOST</span>
                     <h2>Posting Kost yang Ingin Dioper</h2>
                     <form id="form-oper" onsubmit="submitOperKost(event)">
-                        <div class="form-group"><label>Nama Kost</label><input type="text" id="oper-nama" required></div>
-                        <div class="form-group"><label>Lokasi</label><input type="text" id="oper-lokasi" required></div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Nama Kost</label><input type="text" id="oper-nama" required></div>
+                            <div class="form-group">
+                                <label>Tipe Penghuni</label>
+                                <select id="oper-gender" required>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                    <option value="Campur">Campur</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Cari Tempat / Pilih Titik Lokasi di Peta / Alamat Kost</label>
+                            <div style="display:flex; gap:8px; margin-bottom:8px;">
+                                <input type="text" id="oper-cari-tempat" placeholder="Ketik nama tempat / kampus / jalan (misal: UMB Kampus III)..." style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();cariLokasiDiPeta('oper');}">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="cariLokasiDiPeta('oper')">Cari Titik</button>
+                            </div>
+                            <div id="oper-hasil-cari" class="ks-map-search-results"></div>
+                            <div id="map-oper" style="height: 220px; border-radius: 10px; border: 1px solid var(--border-cool); margin-bottom: 8px;"></div>
+                            <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="gunakanLokasiSaya('oper')">Gunakan Lokasi Saya</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="bukaGoogleMapsDariInput('oper-lokasi')">Cek di Google Maps</button>
+                            </div>
+                            <input type="text" id="oper-lokasi" placeholder="Alamat lokasi kost..." required>
+                        </div>
                         <div class="form-group"><label>Harga Sewa (Rp / bulan)</label><input type="number" id="oper-harga" required></div>
                         <div class="form-group"><label>Deskripsi & Sisa Masa Sewa</label><textarea id="oper-deskripsi" rows="3" required></textarea></div>
                         <div class="form-group">
                             <label>Upload Foto Kamar Kost</label>
                             <div class="upload-box" onclick="document.getElementById('oper-foto-file').click()">
                                 <input type="file" id="oper-foto-file" accept="image/*" hidden onchange="previewUploadedImage(this, 'oper-preview-img', 'oper-upload-placeholder')">
-                                <div id="oper-upload-placeholder" class="upload-placeholder"><span>&#128247; Klik untuk memilih foto dari perangkat</span></div>
+                                <div id="oper-upload-placeholder" class="upload-placeholder"><span>Klik untuk memilih foto dari perangkat</span></div>
                                 <img id="oper-preview-img" class="upload-preview" style="display: none;" alt="Preview">
                             </div>
                         </div>
@@ -171,139 +1048,370 @@
             </div>
         </section>
 
+        <!-- 6B. FORM PASANG IKLAN KOST BARU -->
+        <section id="view-pasang-iklan" class="view-section">
+            <div class="page-container narrow-container">
+                <div class="form-card">
+                    <span class="sub-label">IKLAN PROPERTI KOST</span>
+                    <h2>Pasang Iklan Kost Baru</h2>
+                    <p class="subtitle" style="margin-bottom: 16px;">Daftarkan unit kost Anda agar ditemukan oleh pencari kost.</p>
+                    <form id="form-iklan-kost" onsubmit="submitPasangIklanKost(event)">
+                        <div class="form-row">
+                            <div class="form-group"><label>Nama Kost</label><input type="text" id="iklan-nama" required placeholder="Contoh: Kost Melati Eksklusif"></div>
+                            <div class="form-group">
+                                <label>Tipe Penghuni</label>
+                                <select id="iklan-gender" required>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                    <option value="Campur">Campur</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Harga Sewa (Rp / bulan)</label>
+                                <input type="number" id="iklan-harga" required placeholder="Contoh: 1200000">
+                            </div>
+                            <div class="form-group">
+                                <label>Jumlah Kamar Tersedia</label>
+                                <input type="number" id="iklan-kamar" min="1" value="1" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Cari Tempat / Pilih Titik Lokasi di Peta / Alamat Lengkap Kost</label>
+                            <div style="display:flex; gap:8px; margin-bottom:8px;">
+                                <input type="text" id="iklan-cari-tempat" placeholder="Ketik nama tempat / kampus / jalan (misal: UMB Kampus III)..." style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();cariLokasiDiPeta('iklan');}">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="cariLokasiDiPeta('iklan')">Cari Titik</button>
+                            </div>
+                            <div id="iklan-hasil-cari" class="ks-map-search-results"></div>
+                            <div id="map-iklan" style="height: 220px; border-radius: 10px; border: 1px solid var(--border-cool); margin-bottom: 8px;"></div>
+                            <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="gunakanLokasiSaya('iklan')">Gunakan Lokasi Saya</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="bukaGoogleMapsDariInput('iklan-lokasi')">Cek di Google Maps</button>
+                            </div>
+                            <input type="text" id="iklan-lokasi" required placeholder="Contoh: Jl. WR Supratman, Kandang Limun, Bengkulu">
+                        </div>
+                        <div class="form-group">
+                            <label>Fasilitas Utama (pisahkan dengan koma)</label>
+                            <input type="text" id="iklan-fasilitas" required placeholder="Contoh: WI-FI, Kamar Mandi Dalam, AC, Kasur">
+                        </div>
+                        <div class="form-group">
+                            <label>Upload Foto Kost</label>
+                            <div class="upload-box" onclick="document.getElementById('iklan-foto-file').click()">
+                                <input type="file" id="iklan-foto-file" accept="image/*" hidden onchange="previewUploadedImage(this, 'iklan-preview-img', 'iklan-upload-placeholder')">
+                                <div id="iklan-upload-placeholder" class="upload-placeholder"><span>Klik untuk memilih foto kost dari perangkat</span></div>
+                                <img id="iklan-preview-img" class="upload-preview" style="display: none;" alt="Preview">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Terbitkan Iklan Kost</button>
+                            <button type="button" class="btn btn-secondary" onclick="navigate('cari-kost')">Batal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
         <!-- 7. LOGIN -->
         <section id="view-login" class="view-section">
-            <div class="auth-container">
+            <div class="page-container auth-container">
                 <div class="auth-card">
                     <div class="brand-logo center-logo">K</div>
                     <h2>Selamat Datang</h2>
                     <p>Masuk untuk melanjutkan ke KostSpace.</p>
+                    <div id="login-intent-banner" class="otp-info-box" style="display: none;">
+                        Silakan <strong>Masuk</strong> terlebih dahulu untuk melanjutkan.
+                    </div>
                     <form onsubmit="handleLogin(event)">
                         <div class="form-group">
                             <label>Email</label>
                             <input type="email" id="login-email" required placeholder="email@example.com">
                         </div>
                         <div class="form-group">
-                            <label>Password</label>
+                            <div class="label-split">
+                                <label>Password</label>
+                                <a href="#" class="forgot-link" onclick="bukaLupaPassword(event); return false;">Lupa kata sandi?</a>
+                            </div>
                             <input type="password" id="login-password" required placeholder="••••••••">
                         </div>
                         <button type="submit" class="btn btn-primary full-width">Masuk</button>
                     </form>
-                    <p class="auth-footer">Belum punya akun? <a href="#" onclick="navigate('register')">Daftar</a></p>
+                    <p class="auth-footer">Belum punya akun? <a href="#" onclick="navigate('register'); return false;">Daftar</a></p>
                 </div>
             </div>
         </section>
 
-        <!-- 8. REGISTRASI (OTOMATIS PENCARI KOST) -->
+        <!-- 7B. LUPA KATA SANDI (OTP WHATSAPP) -->
+        <section id="view-lupa-password" class="view-section">
+            <div class="page-container auth-container">
+                <div class="auth-card">
+                    <div class="brand-logo center-logo">K</div>
+                    <h2>Atur Ulang Kata Sandi</h2>
+                    <p id="reset-subtitle">Masukkan nomor WhatsApp atau email terdaftar untuk menerima kode verifikasi.</p>
+
+                    <form id="form-reset-step1" onsubmit="kirimKodeOtpWa(event)">
+                        <div class="form-group">
+                            <label>Nomor WhatsApp / Email Terdaftar</label>
+                            <input type="text" id="reset-identifier" required placeholder="Contoh: 081234567890 atau email@domain.com">
+                        </div>
+                        <button type="submit" class="btn btn-primary full-width">Kirim Kode ke WhatsApp</button>
+                    </form>
+
+                    <form id="form-reset-step2" onsubmit="verifikasiOtpDanSimpan(event)" style="display: none;">
+                        <div class="otp-info-box" id="otp-status-banner"></div>
+
+                        <div class="form-group">
+                            <label>Kode Verifikasi (6 Digit dari WhatsApp)</label>
+                            <input type="text" id="reset-otp-input" maxlength="6" pattern="[0-9]{6}" required placeholder="Masukkan 6 digit kode">
+                        </div>
+                        <div class="form-group">
+                            <label>Kata Sandi Baru</label>
+                            <input type="password" id="reset-new-password" minlength="4" required placeholder="Minimal 4 karakter">
+                        </div>
+                        <div class="form-group">
+                            <label>Konfirmasi Kata Sandi Baru</label>
+                            <input type="password" id="reset-confirm-password" minlength="4" required placeholder="Ulangi kata sandi baru">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary full-width" style="margin-bottom: 8px;">Simpan Kata Sandi Baru</button>
+                        <button type="button" class="btn btn-outline full-width" onclick="kirimUlangOtpWa()">Buka WhatsApp / Kirim Ulang Kode</button>
+                    </form>
+
+                    <p class="auth-footer"><a href="#" onclick="navigate('login'); return false;">&larr; Kembali ke halaman Masuk</a></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. REGISTRASI -->
         <section id="view-register" class="view-section">
-            <div class="auth-container">
+            <div class="page-container auth-container">
                 <div class="auth-card">
                     <div class="brand-logo center-logo">K</div>
                     <h2>Buat Akun KostSpace</h2>
-                    <p>Daftar sebagai Pencari Kost untuk mencari, menyewa, dan oper kost.</p>
+                    <p>Satu akun untuk mencari, menyewa, pasang iklan, dan oper kost.</p>
                     <form onsubmit="handleRegister(event)">
                         <div class="form-group"><label>Nama Lengkap</label><input type="text" id="reg-nama" required></div>
-                        <div class="form-group"><label>Nomor WhatsApp / Telepon</label><input type="tel" id="reg-telepon" required></div>
+                        <div class="form-group"><label>Nomor WhatsApp / Telepon</label><input type="tel" id="reg-telepon" required placeholder="Contoh: 081234567890"></div>
                         <div class="form-group"><label>Email</label><input type="email" id="reg-email" required></div>
                         <div class="form-group"><label>Password</label><input type="password" id="reg-password" required></div>
                         <button type="submit" class="btn btn-primary full-width">Daftar Sekarang</button>
                     </form>
-                    <p class="auth-footer">Sudah punya akun? <a href="#" onclick="navigate('login')">Masuk</a></p>
+                    <p class="auth-footer">Sudah punya akun? <a href="#" onclick="navigate('login'); return false;">Masuk</a></p>
                 </div>
             </div>
         </section>
 
-        <!-- 9. PROFIL PENCARI KOST -->
+        <!-- 9. PROFIL PENGGUNA / DASHBOARD -->
         <section id="view-profil" class="view-section">
-            <div class="dashboard-layout">
-                <aside class="sidebar">
-                    <div class="sidebar-menu">
-                        <button class="sidebar-item active" onclick="switchProfilTab('info', this)">&#128100; Profil</button>
-                        <button class="sidebar-item" onclick="switchProfilTab('edit', this)">&#9881; Edit Profil</button>
-                        <button class="sidebar-item" onclick="switchProfilTab('riwayat', this)">&#128276; Pengajuan Saya</button>
-                        <button class="sidebar-item" onclick="switchProfilTab('tersimpan', this)">&#9829; Kost Tersimpan</button>
-                    </div>
-                    <button class="sidebar-item logout-btn" onclick="logout()">&#10145; Keluar</button>
-                </aside>
-
-                <div class="dashboard-main">
-                    <div id="profil-tab-info" class="profil-tab active">
-                        <h2>Profil Pencari Kost</h2>
-                        <div class="info-card">
-                            <div class="info-grid">
-                                <div><span class="info-label">Nama</span><p class="info-val" id="disp-nama">-</p></div>
-                                <div><span class="info-label">Email</span><p class="info-val" id="disp-email">-</p></div>
-                                <div><span class="info-label">Nomor Telepon</span><p class="info-val" id="disp-telepon">-</p></div>
-                                <div><span class="info-label">Alamat</span><p class="info-val" id="disp-alamat">-</p></div>
-                            </div>
-                            <div class="right-align">
-                                <button class="btn btn-danger" onclick="deleteAccount()">Hapus Akun</button>
-                                <button class="btn btn-primary" onclick="switchProfilTab('edit')">Edit Profil</button>
+            <div class="page-container">
+                <div class="dashboard-layout">
+                    <aside class="sidebar">
+                        <div class="sidebar-user-box">
+                            <div class="sidebar-avatar" id="sidebar-avatar-initial" style="overflow:hidden;">S</div>
+                            <div class="sidebar-user-meta">
+                                <strong id="sidebar-user-name">Pengguna</strong>
+                                <span>Dashboard KostSpace</span>
                             </div>
                         </div>
-                    </div>
 
-                    <div id="profil-tab-edit" class="profil-tab">
-                        <h2>Edit Profil</h2>
-                        <div class="info-card">
-                            <form onsubmit="saveProfil(event)">
-                                <div class="form-row">
-                                    <div class="form-group"><label>Nama:</label><input type="text" id="edit-nama" required></div>
-                                    <div class="form-group"><label>Email:</label><input type="email" id="edit-email" readonly></div>
-                                </div>
-                                <div class="form-row">
-                                    <div class="form-group"><label>Nomor Telepon:</label><input type="text" id="edit-telepon"></div>
-                                    <div class="form-group"><label>Alamat:</label><input type="text" id="edit-alamat"></div>
-                                </div>
-                                <div class="form-group"><label>Kata Sandi:</label><input type="password" id="edit-password" required></div>
-                                <div class="form-actions right-align">
-                                    <button type="submit" class="btn btn-success">Simpan Perubahan</button>
-                                    <button type="button" class="btn btn-secondary" onclick="switchProfilTab('info')">Batal</button>
-                                </div>
-                            </form>
+                        <div class="sidebar-menu">
+                            <button type="button" class="sidebar-item active" onclick="switchProfilTab('info', this)">Informasi Akun</button>
+                            <button type="button" class="sidebar-item" onclick="switchProfilTab('postingan', this)">Postingan Saya</button>
+                            <button type="button" class="sidebar-item" onclick="switchProfilTab('masuk', this)">Pengajuan Masuk <span id="tab-masuk-count" style="font-weight:800; color:#EF4444;"></span></button>
+                            <button type="button" class="sidebar-item" onclick="switchProfilTab('riwayat', this)">Pengajuan Saya</button>
+                            <button type="button" class="sidebar-item" onclick="switchProfilTab('tersimpan', this)">Kost Tersimpan</button>
                         </div>
-                    </div>
 
-                    <div id="profil-tab-riwayat" class="profil-tab">
-                        <h2>Status Pengajuan Sewa Saya</h2>
-                        <div class="table-responsive">
-                            <table class="data-table">
-                                <thead>
-                                    <tr><th>Nama Kost</th><th>Tanggal Masuk</th><th>Durasi</th><th>Status</th></tr>
-                                </thead>
-                                <tbody id="user-pengajuan-tbody"></tbody>
-                            </table>
+                        <button type="button" class="sidebar-item logout-btn" onclick="logout()">Keluar dari Akun</button>
+                    </aside>
+
+                    <div class="dashboard-main">
+                        <!-- TAB 1: INFORMASI AKUN -->
+                        <div id="profil-tab-info" class="profil-tab active">
+                            <div class="profil-header-bar">
+                                <div>
+                                    <span class="sub-label">IDENTITAS PENGGUNA</span>
+                                    <h2>Informasi Akun</h2>
+                                </div>
+                                <div class="profil-header-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" onclick="switchProfilTab('edit')">Edit Profil</button>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteAccount()">Hapus Akun</button>
+                                </div>
+                            </div>
+
+                            <div class="info-card">
+                                <div class="info-card-title">Detail Identitas &amp; Kontak</div>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <span class="info-label">Nama Lengkap</span>
+                                        <p class="info-val" id="disp-nama">-</p>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Alamat Email</span>
+                                        <p class="info-val" id="disp-email">-</p>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Nomor WhatsApp / Telepon</span>
+                                        <p class="info-val" id="disp-telepon">-</p>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Domisili / Alamat</span>
+                                        <p class="info-val" id="disp-alamat">-</p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
 
-                    <div id="profil-tab-tersimpan" class="profil-tab">
-                        <h2>Kost Tersimpan (Favorit)</h2>
-                        <div class="card-grid" id="saved-kost-list" style="margin-top: 16px;"></div>
+                        <!-- TAB 2: EDIT PROFIL -->
+                        <div id="profil-tab-edit" class="profil-tab">
+                            <div class="profil-header-bar">
+                                <div>
+                                    <span class="sub-label">PERBARUI DATA</span>
+                                    <h2>Edit Profil</h2>
+                                </div>
+                            </div>
+                            <div class="info-card">
+                                <form onsubmit="saveProfil(event)">
+                                    <div class="form-group">
+                                        <label>Foto Profil</label>
+                                        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                                            <div id="edit-foto-placeholder" class="wa-avatar" style="width:64px; height:64px; font-size:1.3rem;">U</div>
+                                            <img id="edit-foto-preview" src="" alt="Preview Foto Profil" style="display:none; width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--border-cool, #DCE4F0);">
+                                            <div>
+                                                <input type="file" id="edit-foto-file" accept="image/*" onchange="previewProfilAvatar(this)" style="font-size:0.84rem;">
+                                                <div style="font-size:0.76rem; color:var(--ink-slate, #475569); margin-top:4px;">Pilih foto dari perangkat lalu klik Simpan Perubahan.</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Nama Lengkap</label><input type="text" id="edit-nama" required></div>
+                                        <div class="form-group"><label>Email (Tidak dapat diubah)</label><input type="email" id="edit-email" readonly></div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Nomor WhatsApp / Telepon</label><input type="text" id="edit-telepon"></div>
+                                        <div class="form-group"><label>Alamat / Domisili</label><input type="text" id="edit-alamat"></div>
+                                    </div>
+                                    <div class="form-group"><label>Kata Sandi</label><input type="password" id="edit-password" required></div>
+                                    <div class="form-actions right-align">
+                                        <button type="button" class="btn btn-secondary" onclick="switchProfilTab('info')">Batal</button>
+                                        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: POSTINGAN SAYA (IKLAN KOST & OPER KOST) -->
+                        <div id="profil-tab-postingan" class="profil-tab">
+                            <div class="profil-header-bar">
+                                <div>
+                                    <span class="sub-label">KELOLA HUNIAN ANDA</span>
+                                    <h2>Postingan Kost &amp; Oper Kost Saya</h2>
+                                </div>
+                                <div class="profil-header-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" onclick="mulaiAksiPosting('oper')">+ Oper Kost</button>
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="mulaiAksiPosting('iklan')">+ Pasang Iklan</button>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;" id="filter-postingan-saya">
+                                <button type="button" class="btn btn-primary btn-sm" data-filter="all" onclick="setFilterPostinganSaya('all', this)">Semua Postingan</button>
+                                <button type="button" class="btn btn-outline btn-sm" data-filter="iklan" onclick="setFilterPostinganSaya('iklan', this)">Iklan Kost</button>
+                                <button type="button" class="btn btn-outline btn-sm" data-filter="oper" onclick="setFilterPostinganSaya('oper', this)">Oper Kost</button>
+                            </div>
+
+                            <div id="user-postingan-list" class="card-grid"></div>
+                        </div>
+
+                        <!-- TAB 3B: PENGAJUAN MASUK (UNTUK KOST / OPER MILIK SAYA) -->
+                        <div id="profil-tab-masuk" class="profil-tab">
+                            <div class="profil-header-bar">
+                                <div>
+                                    <span class="sub-label">PERMINTAAN CALON PENGHUNI</span>
+                                    <h2>Pengajuan Sewa &amp; Oper Kost Masuk</h2>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Kost / Oper</th>
+                                            <th>Pemohon &amp; Tipe</th>
+                                            <th>Masuk &amp; Durasi</th>
+                                            <th>Pesan</th>
+                                            <th>Status / Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="owner-pengajuan-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: PENGAJUAN SAYA -->
+                        <div id="profil-tab-riwayat" class="profil-tab">
+                            <div class="profil-header-bar">
+                                <div>
+                                    <span class="sub-label">AKTIVITAS SEWA</span>
+                                    <h2>Status Pengajuan Sewa &amp; Oper Saya</h2>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr><th>Nama Kost</th><th>Tipe</th><th>Tanggal Masuk</th><th>Durasi</th><th>Status</th></tr>
+                                    </thead>
+                                    <tbody id="user-pengajuan-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- TAB 5: KOST TERSIMPAN -->
+                        <div id="profil-tab-tersimpan" class="profil-tab">
+                            <div class="profil-header-bar">
+                                <div>
+                                    <span class="sub-label">DAFTAR FAVORIT</span>
+                                    <h2>Kost Tersimpan</h2>
+                                </div>
+                            </div>
+                            <div class="card-grid" id="saved-kost-list"></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 10. CHAT -->
+        <!-- 10. CHAT ALA WHATSAPP -->
         <section id="view-chat" class="view-section">
-            <div class="container section-padding">
-                <div class="section-header">
+            <div class="page-container">
+                <div class="section-header" style="margin-bottom: 14px;">
                     <div>
                         <span class="sub-label">KOMUNIKASI LANGSUNG</span>
-                        <h2>Pesan & Diskusi Kost</h2>
+                        <h2>Pesan &amp; Diskusi Kost</h2>
                     </div>
                 </div>
-                <div class="chat-layout">
-                    <div class="chat-sidebar">
-                        <div class="chat-sidebar-header">Daftar Percakapan</div>
-                        <div class="chat-thread-list" id="chat-thread-list"></div>
+                <div class="wa-chat-container">
+                    <div class="wa-sidebar">
+                        <div class="wa-sidebar-top">
+                            <span>Percakapan</span>
+                            <span style="font-size:0.76rem; color:#008069; font-weight:700;">KostSpace Chat</span>
+                        </div>
+                        <div class="wa-thread-list" id="chat-thread-list"></div>
                     </div>
-                    <div class="chat-box">
-                        <div class="chat-header" id="chat-header"></div>
-                        <div class="chat-messages" id="chat-messages"></div>
-                        <form class="chat-input-area" id="chat-form" onsubmit="sendChatMessage(event)" style="display: none;">
-                            <input type="text" id="chat-input" placeholder="Tulis pesan..." required autocomplete="off">
-                            <button type="submit" class="btn btn-primary">Kirim</button>
+                    <div class="wa-main">
+                        <div class="wa-header" id="chat-header"></div>
+                        <div class="wa-messages" id="chat-messages"></div>
+                        <div class="wa-quick-bar" id="wa-quick-bar" style="display: none;">
+                            <button type="button" class="wa-quick-chip" onclick="isiPesanCepat('Halo, apakah kamar ini masih tersedia?')">Kamar masih tersedia?</button>
+                            <button type="button" class="wa-quick-chip" onclick="isiPesanCepat('Boleh minta share lokasi atau patokan kostnya?')">Tanya lokasi</button>
+                            <button type="button" class="wa-quick-chip" onclick="isiPesanCepat('Apakah bisa survei kamar hari ini?')">Jadwal survei</button>
+                            <button type="button" class="wa-quick-chip" onclick="isiPesanCepat('Terima kasih infonya 🙏')">Terima kasih 🙏</button>
+                        </div>
+                        <form class="wa-input-bar" id="chat-form" onsubmit="sendChatMessage(event)" style="display: none;">
+                            <input type="text" id="chat-input" placeholder="Ketik pesan..." required autocomplete="off">
+                            <button type="submit" class="wa-send-btn" title="Kirim Pesan" aria-label="Kirim Pesan">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                                </svg>
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -311,10 +1419,816 @@
         </section>
     </main>
 
+    <!-- ==================== TOMBOL PESAN FLOATING KANAN BAWAH ==================== -->
+    <button type="button" class="fab-pesan-btn" onclick="bukaFloatingChat()" title="Buka Pesan & Diskusi Kost" aria-label="Pesan">
+        <svg class="fab-pesan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        <span>Pesan</span>
+        <span class="fab-pesan-badge" id="fab-chat-badge">0</span>
+    </button>
+
     <div id="toast" class="toast"></div>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="core.js"></script>
     <script src="pengguna.js"></script>
+    <script>
+        (function () {
+            let currentActiveView = 'beranda';
+            let resetSessionData = null;
+            let pendingPostAction = null;
+            let selectedBerandaGender = 'all';
+
+            /* ==================== TOMBOL EDIT JIKA YANG LOGIN ADALAH PEMILIK / PENGOPER ==================== */
+            function isOwnerOfActiveDetail() {
+                if (typeof currentUser === 'undefined' || !currentUser) return false;
+                const container = document.getElementById('detail-kost-container');
+                if (!container) return false;
+
+                const userEmail = String(currentUser.email || '').trim().toLowerCase();
+                const userNama = String(currentUser.nama || '').trim().toLowerCase();
+
+                const activeItem = window.selectedKost || window.currentDetailKost || window.activeKost || null;
+                if (activeItem && typeof activeItem === 'object') {
+                    const ownerEmail = String(
+                        activeItem.ownerEmail || activeItem.owner_email || activeItem.pemilikEmail || activeItem.email || ''
+                    ).trim().toLowerCase();
+                    const ownerNama = String(
+                        activeItem.ownerName || activeItem.owner_name || activeItem.pemilik || activeItem.namaPemilik || ''
+                    ).trim().toLowerCase();
+                    if ((userEmail && ownerEmail && userEmail === ownerEmail) || (userNama && ownerNama && userNama === ownerNama)) {
+                        return true;
+                    }
+                }
+
+                const ownerLink = container.querySelector('.clickable-owner-link');
+                if (ownerLink) {
+                    const rawText = (ownerLink.textContent || '')
+                        .replace(/Lihat Akun/i, '')
+                        .replace(/→/g, '')
+                        .trim()
+                        .toLowerCase();
+                    const cleanLabel = rawText.length > 1 && rawText[0] === userNama[0] && rawText.slice(1).trim() === userNama
+                        ? userNama
+                        : rawText;
+                    if (userNama && (cleanLabel === userNama || rawText.includes(userNama))) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            window.editPostinganMilikSendiri = function () {
+                const item = window.selectedKost || window.currentDetailKost || window.activeKost || null;
+                const isOper = Boolean(
+                    (item && (item.isOper || item.tipe === 'oper' || item.jenis === 'oper')) ||
+                    /oper/i.test(document.getElementById('detail-kost-container')?.textContent || '')
+                );
+
+                if (isOper) {
+                    window.navigate('posting-oper');
+                    if (item) {
+                        const n = document.getElementById('oper-nama');
+                        const l = document.getElementById('oper-lokasi');
+                        const h = document.getElementById('oper-harga');
+                        const d = document.getElementById('oper-deskripsi');
+                        const g = document.getElementById('oper-gender');
+                        if (n && item.nama) n.value = item.nama;
+                        if (l && (item.lokasi || item.alamat)) l.value = item.lokasi || item.alamat;
+                        if (h && item.harga) h.value = item.harga;
+                        if (d && (item.deskripsi || item.keterangan)) d.value = item.deskripsi || item.keterangan;
+                        if (g && (item.gender || item.tipePenghuni)) g.value = item.gender || item.tipePenghuni;
+                    }
+                } else {
+                    window.navigate('pasang-iklan');
+                    if (item) {
+                        const n = document.getElementById('iklan-nama');
+                        const l = document.getElementById('iklan-lokasi');
+                        const h = document.getElementById('iklan-harga');
+                        const k = document.getElementById('iklan-kamar');
+                        const f = document.getElementById('iklan-fasilitas');
+                        const g = document.getElementById('iklan-gender');
+                        if (n && item.nama) n.value = item.nama;
+                        if (l && (item.lokasi || item.alamat)) l.value = item.lokasi || item.alamat;
+                        if (h && item.harga) h.value = item.harga;
+                        if (k && (item.kamar || item.jumlahKamar || item.kamarTersedia)) {
+                            k.value = item.kamar || item.jumlahKamar || item.kamarTersedia;
+                        }
+                        if (f && item.fasilitas) {
+                            f.value = Array.isArray(item.fasilitas) ? item.fasilitas.join(', ') : item.fasilitas;
+                        }
+                        if (g && (item.gender || item.tipePenghuni)) g.value = item.gender || item.tipePenghuni;
+                    }
+                }
+            };
+
+            function syncDetailOwnerActions() {
+                const container = document.getElementById('detail-kost-container');
+                if (!container) return;
+                if (!isOwnerOfActiveDetail()) return;
+
+                const buttons = Array.from(container.querySelectorAll('button, a'));
+                buttons.forEach(btn => {
+                    const txt = (btn.textContent || '').trim().toLowerCase();
+                    if (txt.includes('ajukan sewa') || txt.includes('ajukan oper')) {
+                        btn.textContent = 'Edit';
+                        btn.setAttribute('onclick', 'editPostinganMilikSendiri(); return false;');
+                    } else if (txt.includes('hubungi pemilik') || txt.includes('hubungi pengoper')) {
+                        btn.textContent = 'Lihat Pesan';
+                    }
+                });
+            }
+
+            const detailObserver = new MutationObserver(() => {
+                syncDetailOwnerActions();
+            });
+            const detailContainerEl = document.getElementById('detail-kost-container');
+            if (detailContainerEl) {
+                detailObserver.observe(detailContainerEl, { childList: true, subtree: true });
+            }
+
+            /* ==================== PERBAIKAN PETA (LEAFLET + NOMINATIM) ==================== */
+            const ksMapInstances = {
+                iklan: null,
+                oper: null
+            };
+            const ksMapMarkers = {
+                iklan: null,
+                oper: null
+            };
+
+            function getMapConfig(prefix) {
+                if (prefix === 'oper') {
+                    return {
+                        mapId: 'map-oper',
+                        searchInputId: 'oper-cari-tempat',
+                        resultsId: 'oper-hasil-cari',
+                        addressInputId: 'oper-lokasi'
+                    };
+                }
+                return {
+                    mapId: 'map-iklan',
+                    searchInputId: 'iklan-cari-tempat',
+                    resultsId: 'iklan-hasil-cari',
+                    addressInputId: 'iklan-lokasi'
+                };
+            }
+
+            function ensureLeafletMap(prefix) {
+                if (typeof L === 'undefined') return null;
+                const cfg = getMapConfig(prefix);
+                const el = document.getElementById(cfg.mapId);
+                if (!el) return null;
+
+                const externalMap =
+                    (prefix === 'oper' && (window.operMap || window.mapOper)) ||
+                    (prefix === 'iklan' && (window.iklanMap || window.mapIklan));
+
+                if (externalMap && typeof externalMap.setView === 'function') {
+                    ksMapInstances[prefix] = externalMap;
+                    setTimeout(() => {
+                        try { externalMap.invalidateSize(); } catch (e) {}
+                    }, 120);
+                    return externalMap;
+                }
+
+                if (!ksMapInstances[prefix]) {
+                    const defaultLat = -3.7928;
+                    const defaultLng = 102.2608;
+                    const map = L.map(cfg.mapId).setView([defaultLat, defaultLng], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(map);
+
+                    map.on('click', async function (ev) {
+                        const { lat, lng } = ev.latlng;
+                        setMapPin(prefix, lat, lng, null);
+                        try {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
+                                headers: { 'Accept': 'application/json' }
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                const addrInput = document.getElementById(cfg.addressInputId);
+                                if (addrInput && data && data.display_name) {
+                                    addrInput.value = data.display_name;
+                                }
+                            }
+                        } catch (err) {
+                            console.warn('Reverse geocode gagal:', err);
+                        }
+                    });
+
+                    ksMapInstances[prefix] = map;
+                }
+
+                setTimeout(() => {
+                    try { ksMapInstances[prefix].invalidateSize(); } catch (e) {}
+                }, 140);
+
+                return ksMapInstances[prefix];
+            }
+
+            function setMapPin(prefix, lat, lng, labelText) {
+                const map = ensureLeafletMap(prefix);
+                if (!map || typeof L === 'undefined') return;
+                const numLat = Number(lat);
+                const numLng = Number(lng);
+                if (Number.isNaN(numLat) || Number.isNaN(numLng)) return;
+
+                map.setView([numLat, numLng], 16);
+
+                if (ksMapMarkers[prefix]) {
+                    try { map.removeLayer(ksMapMarkers[prefix]); } catch (e) {}
+                }
+                ksMapMarkers[prefix] = L.marker([numLat, numLng]).addTo(map);
+                if (labelText) {
+                    ksMapMarkers[prefix].bindPopup(labelText).openPopup();
+                }
+            }
+
+            window.cariLokasiDiPeta = async function (prefix) {
+                const cfg = getMapConfig(prefix);
+                const queryInput = document.getElementById(cfg.searchInputId);
+                const resultsBox = document.getElementById(cfg.resultsId);
+                const addrInput = document.getElementById(cfg.addressInputId);
+                const keyword = (queryInput?.value || addrInput?.value || '').trim();
+
+                if (!keyword) {
+                    if (typeof showToast === 'function') showToast('Ketik nama tempat atau lokasi terlebih dahulu.');
+                    return;
+                }
+
+                ensureLeafletMap(prefix);
+                if (resultsBox) {
+                    resultsBox.style.display = 'block';
+                    resultsBox.innerHTML = '<div style="padding:8px 12px; font-size:0.8rem; color:#64748B;">Mencari titik lokasi...</div>';
+                }
+
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=id&q=${encodeURIComponent(keyword)}`;
+                    const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    const items = resp.ok ? await resp.json() : [];
+
+                    if (!Array.isArray(items) || items.length === 0) {
+                        if (resultsBox) {
+                            resultsBox.innerHTML = '<div style="padding:8px 12px; font-size:0.8rem; color:#64748B;">Titik tidak ditemukan. Coba kata kunci lebih spesifik atau klik langsung pada peta.</div>';
+                        }
+                        return;
+                    }
+
+                    const first = items[0];
+                    setMapPin(prefix, first.lat, first.lon, first.display_name);
+                    if (addrInput) addrInput.value = first.display_name;
+
+                    if (resultsBox) {
+                        resultsBox.innerHTML = items.map((it, idx) => {
+                            const safeName = String(it.display_name || '').replace(/"/g, '&quot;');
+                            return `<button type="button" class="ks-map-search-item" data-lat="${it.lat}" data-lon="${it.lon}" data-name="${safeName}" onclick="pilihHasilLokasiPeta('${prefix}', this)">${idx + 1}. ${it.display_name}</button>`;
+                        }).join('');
+                    }
+                } catch (err) {
+                    console.error('Gagal mencari lokasi di peta:', err);
+                    if (resultsBox) {
+                        resultsBox.innerHTML = '<div style="padding:8px 12px; font-size:0.8rem; color:#DC2626;">Gagal memuat pencarian peta. Periksa koneksi internet lalu coba lagi.</div>';
+                    }
+                }
+            };
+
+            window.pilihHasilLokasiPeta = function (prefix, btnEl) {
+                const cfg = getMapConfig(prefix);
+                const lat = btnEl.getAttribute('data-lat');
+                const lon = btnEl.getAttribute('data-lon');
+                const name = btnEl.getAttribute('data-name') || '';
+                setMapPin(prefix, lat, lon, name);
+                const addrInput = document.getElementById(cfg.addressInputId);
+                if (addrInput && name) addrInput.value = name;
+                const resultsBox = document.getElementById(cfg.resultsId);
+                if (resultsBox) resultsBox.style.display = 'none';
+            };
+
+            window.gunakanLokasiSaya = function (prefix) {
+                const cfg = getMapConfig(prefix);
+                const addrInput = document.getElementById(cfg.addressInputId);
+                if (!navigator.geolocation) {
+                    if (typeof showToast === 'function') showToast('Browser tidak mendukung geolokasi.');
+                    return;
+                }
+                if (typeof showToast === 'function') showToast('Mengambil lokasi perangkat...');
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        const { latitude, longitude } = pos.coords;
+                        setMapPin(prefix, latitude, longitude, 'Lokasi Saya');
+                        try {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`, {
+                                headers: { 'Accept': 'application/json' }
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (addrInput && data && data.display_name) {
+                                    addrInput.value = data.display_name;
+                                }
+                            } else if (addrInput && !addrInput.value) {
+                                addrInput.value = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                            }
+                        } catch (e) {
+                            if (addrInput && !addrInput.value) {
+                                addrInput.value = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                            }
+                        }
+                    },
+                    () => {
+                        if (typeof showToast === 'function') showToast('Izin lokasi ditolak atau tidak tersedia.');
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            };
+
+            window.bukaGoogleMapsDariInput = function (inputId) {
+                const val = (document.getElementById(inputId)?.value || '').trim();
+                const q = val || 'Bengkulu';
+                window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, '_blank');
+            };
+
+            function filterBerandaCardsByGender() {
+                const container = document.getElementById('beranda-kost-list');
+                if (!container) return;
+                const cards = Array.from(container.children);
+                if (cards.length === 0) return;
+
+                if (selectedBerandaGender === 'all') {
+                    cards.forEach(c => { c.style.display = ''; });
+                    return;
+                }
+
+                const targetLow = selectedBerandaGender.toLowerCase();
+                cards.forEach(card => {
+                    const text = (card.textContent || '').toLowerCase();
+                    const matches = text.includes(targetLow) ||
+                        (targetLow === 'laki-laki' && (text.includes('putra') || text.includes('cowok'))) ||
+                        (targetLow === 'perempuan' && (text.includes('putri') || text.includes('cewek')));
+                    card.style.display = matches ? '' : 'none';
+                });
+            }
+
+            window.pilihGenderBeranda = function (genderVal) {
+                selectedBerandaGender = genderVal || 'all';
+                document.querySelectorAll('#beranda-gender-pills .ks-gender-pill').forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-beranda-gender') === selectedBerandaGender);
+                });
+                const heroSel = document.getElementById('hero-gender');
+                if (heroSel && heroSel.value !== selectedBerandaGender) {
+                    heroSel.value = selectedBerandaGender;
+                }
+                filterBerandaCardsByGender();
+            };
+
+            const origRenderBeranda = window.renderBeranda;
+            if (typeof origRenderBeranda === 'function') {
+                window.renderBeranda = function () {
+                    const res = origRenderBeranda.apply(this, arguments);
+                    setTimeout(filterBerandaCardsByGender, 30);
+                    return res;
+                };
+            }
+
+            function tampilkanSectionLangsung(viewName) {
+                document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+                const target = document.getElementById(`view-${viewName}`);
+                if (target) {
+                    target.classList.add('active');
+                    window.scrollTo(0, 0);
+                }
+                if (viewName === 'posting-oper') {
+                    if (typeof initOperMap === 'function') initOperMap();
+                    ensureLeafletMap('oper');
+                }
+                if (viewName === 'pasang-iklan') {
+                    if (typeof initIklanMap === 'function') initIklanMap();
+                    ensureLeafletMap('iklan');
+                }
+                if (viewName === 'oper-kost' && typeof renderOperKost === 'function') {
+                    renderOperKost();
+                }
+                if (viewName === 'cari-kost' && typeof renderKatalogKost === 'function') {
+                    renderKatalogKost();
+                }
+                if (viewName === 'beranda' && typeof renderBeranda === 'function') {
+                    renderBeranda();
+                }
+                if (viewName === 'detail-kost') {
+                    setTimeout(syncDetailOwnerActions, 30);
+                }
+            }
+
+            window.jalankanTargetPosting = function (jenis) {
+                if (jenis === 'oper') {
+                    if (typeof handlePostingOperClick === 'function') {
+                        handlePostingOperClick();
+                    } else {
+                        tampilkanSectionLangsung('posting-oper');
+                    }
+                    setTimeout(() => ensureLeafletMap('oper'), 150);
+                } else if (jenis === 'iklan') {
+                    if (typeof handlePasangIklanClick === 'function') {
+                        handlePasangIklanClick();
+                    } else {
+                        tampilkanSectionLangsung('pasang-iklan');
+                    }
+                    setTimeout(() => ensureLeafletMap('iklan'), 150);
+                }
+            };
+
+            window.mulaiAksiPosting = function (jenis) {
+                if (typeof currentUser !== 'undefined' && currentUser) {
+                    pendingPostAction = null;
+                    window.jalankanTargetPosting(jenis);
+                } else {
+                    pendingPostAction = jenis;
+                    const labelTujuan = jenis === 'oper' ? 'memposting Oper Kost' : 'memasang Iklan Kost';
+                    const banner = document.getElementById('login-intent-banner');
+                    if (banner) {
+                        banner.innerHTML = `Silakan <strong>Masuk</strong> terlebih dahulu untuk ${labelTujuan}.`;
+                        banner.style.display = 'block';
+                    }
+                    if (typeof showToast === 'function') {
+                        showToast(`Silakan masuk terlebih dahulu untuk ${labelTujuan}.`);
+                    }
+                    window.navigate('login');
+                }
+            };
+
+            window.submitHeroSearch = function (e) {
+                e.preventDefault();
+                const lokasi = document.getElementById('hero-lokasi')?.value || '';
+                const tipe = document.getElementById('hero-tipe')?.value || 'cari-kost';
+                const gender = document.getElementById('hero-gender')?.value || 'all';
+                const fasilitas = document.getElementById('hero-fasilitas')?.value || 'all';
+                const harga = document.getElementById('hero-harga')?.value || 'all';
+
+                window.navigate(tipe);
+
+                if (tipe === 'cari-kost') {
+                    const sInp = document.getElementById('search-kost-input');
+                    const gSel = document.getElementById('filter-gender');
+                    const fSel = document.getElementById('filter-fasilitas');
+                    const hSel = document.getElementById('filter-harga');
+                    if (sInp) sInp.value = lokasi;
+                    if (gSel) gSel.value = gender;
+                    if (fSel) fSel.value = fasilitas;
+                    if (hSel) hSel.value = harga;
+                    if (typeof filterKost === 'function') filterKost();
+                }
+            };
+
+            function syncNavActive(viewName) {
+                currentActiveView = viewName || currentActiveView;
+                document.body.classList.toggle('chat-page-open', currentActiveView === 'chat');
+                document.querySelectorAll('#nav-menu a').forEach(a => {
+                    a.classList.remove('active');
+                    const oc = a.getAttribute('onclick') || '';
+                    if (oc.includes(`'${currentActiveView}'`)) {
+                        a.classList.add('active');
+                    }
+                });
+            }
+
+            function pasangPembungkusNavigasi() {
+                if (typeof window.navigate === 'function' && !window.navigate._ksWrapped) {
+                    const origNavigate = window.navigate;
+                    const wrappedNavigate = function (viewName) {
+                        const isLoggedIn = typeof currentUser !== 'undefined' && Boolean(currentUser);
+                        if ((viewName === 'posting-oper' || viewName === 'pasang-iklan') && !isLoggedIn) {
+                            pendingPostAction = viewName === 'posting-oper' ? 'oper' : 'iklan';
+                            const labelTujuan = pendingPostAction === 'oper' ? 'memposting Oper Kost' : 'memasang Iklan Kost';
+                            const banner = document.getElementById('login-intent-banner');
+                            if (banner) {
+                                banner.innerHTML = `Silakan <strong>Masuk</strong> terlebih dahulu untuk ${labelTujuan}.`;
+                                banner.style.display = 'block';
+                            }
+                            if (typeof showToast === 'function') {
+                                showToast(`Silakan masuk terlebih dahulu untuk ${labelTujuan}.`);
+                            }
+                            origNavigate('login');
+                            syncNavActive('login');
+                            return;
+                        }
+
+                        if (viewName !== 'login' && viewName !== 'register') {
+                            const banner = document.getElementById('login-intent-banner');
+                            if (banner && !pendingPostAction) banner.style.display = 'none';
+                        }
+
+                        origNavigate(viewName);
+                        if (!document.getElementById(`view-${viewName}`)?.classList.contains('active')) {
+                            tampilkanSectionLangsung(viewName);
+                        } else if (viewName === 'pasang-iklan') {
+                            setTimeout(() => ensureLeafletMap('iklan'), 140);
+                        } else if (viewName === 'posting-oper') {
+                            setTimeout(() => ensureLeafletMap('oper'), 140);
+                        } else if (viewName === 'detail-kost') {
+                            setTimeout(syncDetailOwnerActions, 30);
+                        }
+                        syncNavActive(viewName);
+                    };
+                    wrappedNavigate._ksWrapped = true;
+                    window.navigate = wrappedNavigate;
+                }
+
+                if (typeof window.updateNavAuth === 'function' && !window.updateNavAuth._ksWrapped) {
+                    const origUpdateNavAuth = window.updateNavAuth;
+                    const wrappedUpdateNavAuth = function () {
+                        origUpdateNavAuth();
+                        syncNavActive(currentActiveView);
+                        if (typeof terapkanFotoProfilKeTampilan === 'function') {
+                            terapkanFotoProfilKeTampilan();
+                        }
+                        if (typeof refreshNotifikasiRealtime === 'function') {
+                            refreshNotifikasiRealtime(true);
+                        }
+                        syncDetailOwnerActions();
+                        if (pendingPostAction && typeof currentUser !== 'undefined' && currentUser) {
+                            const targetJenis = pendingPostAction;
+                            pendingPostAction = null;
+                            const banner = document.getElementById('login-intent-banner');
+                            if (banner) banner.style.display = 'none';
+                            setTimeout(() => window.jalankanTargetPosting(targetJenis), 80);
+                        }
+                    };
+                    wrappedUpdateNavAuth._ksWrapped = true;
+                    window.updateNavAuth = wrappedUpdateNavAuth;
+                }
+            }
+
+            pasangPembungkusNavigasi();
+            document.addEventListener('DOMContentLoaded', () => {
+                pasangPembungkusNavigasi();
+                ensureLeafletMap('iklan');
+                ensureLeafletMap('oper');
+                syncDetailOwnerActions();
+            });
+
+            /* ==================== SIMPAN PROFIL & FOTO PROFIL ==================== */
+            window.previewProfilAvatar = function (input) {
+                const file = input && input.files && input.files[0];
+                if (!file) return;
+
+                const terapkanPreview = (base64Data) => {
+                    window.tempProfilFotoBase64 = base64Data;
+                    if (typeof tempUploadedBase64 === 'object' && tempUploadedBase64) {
+                        tempUploadedBase64.avatar = base64Data;
+                    }
+                    const previewImg = document.getElementById('edit-foto-preview');
+                    const placeholderEl = document.getElementById('edit-foto-placeholder');
+                    if (previewImg) {
+                        previewImg.src = base64Data;
+                        previewImg.style.display = 'block';
+                    }
+                    if (placeholderEl) {
+                        placeholderEl.style.display = 'none';
+                    }
+                };
+
+                if (typeof compressImageToBase64 === 'function') {
+                    compressImageToBase64(file, terapkanPreview);
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => terapkanPreview(ev.target.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            window.saveProfil = async function (e) {
+                if (e) e.preventDefault();
+                if (!currentUser) {
+                    showToast('Silakan masuk terlebih dahulu.');
+                    return;
+                }
+
+                const namaBaru = document.getElementById('edit-nama')?.value.trim() || currentUser.nama;
+                const teleponBaru = document.getElementById('edit-telepon')?.value.trim() || '';
+                const alamatBaru = document.getElementById('edit-alamat')?.value.trim() || '';
+                const passwordBaru = document.getElementById('edit-password')?.value || currentUser.password;
+
+                const fotoLama = typeof getFotoProfilUser === 'function'
+                    ? getFotoProfilUser(currentUser)
+                    : (currentUser.fotoProfil || currentUser.foto_profil || '');
+                const fotoTemp = window.tempProfilFotoBase64 || (typeof tempUploadedBase64 === 'object' && tempUploadedBase64?.avatar) || '';
+                const fotoFinal = fotoTemp || fotoLama || '';
+
+                currentUser = {
+                    ...currentUser,
+                    nama: namaBaru,
+                    telepon: teleponBaru,
+                    alamat: alamatBaru,
+                    password: passwordBaru,
+                    fotoProfil: fotoFinal,
+                    foto_profil: fotoFinal
+                };
+
+                try {
+                    localStorage.setItem('ks_current_user', JSON.stringify(currentUser));
+                } catch (err) {
+                    console.warn('Gagal menyimpan sesi ke localStorage:', err);
+                }
+
+                if (Array.isArray(usersList)) {
+                    const idx = usersList.findIndex(
+                        u => String(u.email || '').toLowerCase() === String(currentUser.email || '').toLowerCase()
+                    );
+                    if (idx !== -1) {
+                        usersList[idx] = {
+                            ...usersList[idx],
+                            nama: namaBaru,
+                            telepon: teleponBaru,
+                            alamat: alamatBaru,
+                            password: passwordBaru,
+                            fotoProfil: fotoFinal,
+                            foto_profil: fotoFinal
+                        };
+                    }
+                }
+
+                if (typeof db !== 'undefined' && db && currentUser.email) {
+                    const { error } = await db
+                        .from('users')
+                        .update({
+                            nama: namaBaru,
+                            telepon: teleponBaru,
+                            alamat: alamatBaru,
+                            password: passwordBaru,
+                            foto_profil: fotoFinal
+                        })
+                        .eq('email', currentUser.email);
+
+                    if (error) {
+                        console.warn('Update kolom foto_profil gagal, mencoba kolom utama:', error.message);
+                        await db
+                            .from('users')
+                            .update({
+                                nama: namaBaru,
+                                telepon: teleponBaru,
+                                alamat: alamatBaru,
+                                password: passwordBaru
+                            })
+                            .eq('email', currentUser.email);
+                    }
+                }
+
+                window.tempProfilFotoBase64 = null;
+                if (typeof tempUploadedBase64 === 'object' && tempUploadedBase64) {
+                    tempUploadedBase64.avatar = null;
+                }
+                const inputFile = document.getElementById('edit-foto-file');
+                if (inputFile) inputFile.value = '';
+
+                if (typeof updateNavAuth === 'function') updateNavAuth();
+                if (typeof renderProfil === 'function') renderProfil();
+                if (typeof terapkanFotoProfilKeTampilan === 'function') terapkanFotoProfilKeTampilan();
+                if (typeof switchProfilTab === 'function') switchProfilTab('info');
+                showToast('Perubahan profil disimpan!');
+            };
+
+            /* ==================== LUPA KATA SANDI (OTP WHATSAPP) ==================== */
+            function formatNomorWa(nomor) {
+                let clean = String(nomor || '').replace(/[^0-9]/g, '');
+                if (clean.startsWith('0')) {
+                    clean = '62' + clean.slice(1);
+                } else if (!clean.startsWith('62') && clean.length > 0) {
+                    clean = '62' + clean;
+                }
+                return clean;
+            }
+
+            window.bukaLupaPassword = function (e) {
+                if (e) e.preventDefault();
+                resetSessionData = null;
+                document.getElementById('reset-identifier').value = document.getElementById('login-email').value || '';
+                document.getElementById('form-reset-step1').style.display = 'block';
+                document.getElementById('form-reset-step2').style.display = 'none';
+                document.getElementById('reset-subtitle').textContent = 'Masukkan nomor WhatsApp atau email terdaftar untuk menerima kode verifikasi.';
+                window.navigate('lupa-password');
+            };
+
+            async function cariAkunPengguna(identifier) {
+                const q = identifier.trim().toLowerCase();
+                const qDigits = identifier.replace(/[^0-9]/g, '');
+
+                const found = usersList.find(u => {
+                    const emailMatch = (u.email || '').toLowerCase() === q;
+                    const telDigits = String(u.telepon || '').replace(/[^0-9]/g, '');
+                    const telMatch = qDigits.length >= 8 && telDigits.endsWith(qDigits.replace(/^0|^62/, ''));
+                    return emailMatch || telMatch;
+                });
+                if (found) return found;
+
+                const { data } = await db
+                    .from('users')
+                    .select('*')
+                    .or(`email.eq.${q},telepon.ilike.%${qDigits.slice(-8)}%`)
+                    .limit(1);
+                if (data && data.length > 0) return data[0];
+
+                return null;
+            }
+
+            window.kirimKodeOtpWa = async function (e) {
+                e.preventDefault();
+                const identifier = document.getElementById('reset-identifier').value.trim();
+                if (!identifier) return;
+
+                const user = await cariAkunPengguna(identifier);
+                if (!user) {
+                    showToast('Akun dengan email atau nomor WhatsApp tersebut tidak ditemukan.');
+                    return;
+                }
+
+                const nomorAsli = user.telepon || (/[0-9]{9,}/.test(identifier) ? identifier : '');
+                if (!nomorAsli) {
+                    showToast('Akun ini belum memiliki nomor WhatsApp terdaftar.');
+                    return;
+                }
+
+                const kodeOtp = String(Math.floor(100000 + Math.random() * 900000));
+                const waNumber = formatNomorWa(nomorAsli);
+                const pesanWa = encodeURIComponent(`*KostSpace - Kode Verifikasi*\n\nHalo ${user.nama || 'Pengguna'}, kode OTP untuk mengatur ulang kata sandi Anda adalah: *${kodeOtp}*\n\nJangan bagikan kode ini kepada siapa pun.`);
+                const waUrl = `https://wa.me/${waNumber}?text=${pesanWa}`;
+
+                resetSessionData = {
+                    user: user,
+                    otp: kodeOtp,
+                    waNumber: waNumber,
+                    waUrl: waUrl,
+                    expiresAt: Date.now() + 5 * 60 * 1000
+                };
+
+                const maskedWa = nomorAsli.replace(/(\d{4})\d+(\d{3})/, '$1****$2');
+                document.getElementById('reset-subtitle').textContent = `Kode verifikasi 6 digit telah disiapkan untuk WhatsApp (${maskedWa}).`;
+                document.getElementById('otp-status-banner').innerHTML = `
+                    <div>Kode OTP terkirim ke WhatsApp <strong>${maskedWa}</strong></div>
+                    <div style="font-size:0.82rem; margin-top:4px; color:var(--ink-slate);">
+                        Kode verifikasi: <strong style="color:var(--navy-primary); font-size:0.95rem; letter-spacing:1.5px;">${kodeOtp}</strong>
+                    </div>
+                `;
+
+                document.getElementById('form-reset-step1').style.display = 'none';
+                document.getElementById('form-reset-step2').style.display = 'block';
+                document.getElementById('reset-otp-input').value = '';
+                document.getElementById('reset-new-password').value = '';
+                document.getElementById('reset-confirm-password').value = '';
+
+                window.open(waUrl, '_blank');
+                showToast('Kode verifikasi WhatsApp dibuat!');
+            };
+
+            window.kirimUlangOtpWa = function () {
+                if (!resetSessionData) return;
+                window.open(resetSessionData.waUrl, '_blank');
+            };
+
+            window.verifikasiOtpDanSimpan = async function (e) {
+                e.preventDefault();
+                if (!resetSessionData) return;
+
+                if (Date.now() > resetSessionData.expiresAt) {
+                    showToast('Kode OTP sudah kedaluwarsa. Silakan minta ulang.');
+                    return;
+                }
+
+                const inputOtp = document.getElementById('reset-otp-input').value.trim();
+                const newPass = document.getElementById('reset-new-password').value;
+                const confirmPass = document.getElementById('reset-confirm-password').value;
+
+                if (inputOtp !== resetSessionData.otp) {
+                    showToast('Kode OTP salah. Periksa kembali pesan WhatsApp Anda.');
+                    return;
+                }
+
+                if (newPass !== confirmPass) {
+                    showToast('Konfirmasi kata sandi baru tidak cocok.');
+                    return;
+                }
+
+                const targetUser = resetSessionData.user;
+                targetUser.password = newPass;
+
+                const idx = usersList.findIndex(u => u.email === targetUser.email);
+                if (idx !== -1) usersList[idx].password = newPass;
+
+                await db.from('users').update({ password: newPass }).eq('email', targetUser.email);
+
+                const savedEmail = targetUser.email || '';
+                resetSessionData = null;
+
+                showToast('Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru.');
+                window.navigate('login');
+                document.getElementById('login-email').value = savedEmail;
+                document.getElementById('login-password').value = '';
+            };
+        })();
+    </script>
 </body>
 </html>
